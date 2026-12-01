@@ -145,7 +145,7 @@ class HTMLPP_Uploader {
 
 		// Branches that write raw page markup need the unfiltered_html trust
 		// level; managing existing pages (delete, settings, preview) does not.
-		$writes_markup = array( 'htmlpp_upload', 'htmlpp_edit', 'htmlpp_restore', 'htmlpp_duplicate', 'htmlpp_fix_ref' );
+		$writes_markup = array( 'htmlpp_upload', 'htmlpp_edit', 'htmlpp_restore', 'htmlpp_duplicate', 'htmlpp_fix_ref', 'htmlpp_sample' );
 
 		$handlers = array(
 			'htmlpp_delete'         => 'handle_delete',
@@ -161,6 +161,8 @@ class HTMLPP_Uploader {
 			'htmlpp_fix_ref'        => 'handle_fix_reference',
 			'htmlpp_duplicate'      => 'handle_duplicate',
 			'htmlpp_reset_preview'  => 'handle_reset_preview',
+			'htmlpp_save'           => 'handle_save',
+			'htmlpp_sample'         => 'handle_sample',
 		);
 
 		foreach ( $handlers as $key => $method ) {
@@ -509,7 +511,12 @@ class HTMLPP_Uploader {
 	private static function handle_duplicate() {
 		check_admin_referer( 'htmlpp_action', 'htmlpp_nonce' );
 
-		$result = self::service()->duplicate( self::post_slug( 'htmlpp_duplicate' ), self::post_slug( 'htmlpp_new_slug' ) );
+		$from     = self::post_slug( 'htmlpp_duplicate' );
+		$new_slug = self::post_slug( 'htmlpp_new_slug' );
+		if ( '' === $new_slug && '' !== $from ) {
+			$new_slug = self::free_slug( $from . '-copy' );
+		}
+		$result = self::service()->duplicate( $from, $new_slug );
 		if ( is_wp_error( $result ) ) {
 			return self::error_notice( $result );
 		}
@@ -517,11 +524,179 @@ class HTMLPP_Uploader {
 			'type'    => 'success',
 			'message' => sprintf(
 				/* translators: %s: new page slug */
-				__( 'Copied to "%s" as a draft. Edit it here, then publish it from Page Settings.', 'html-page-publisher' ),
+				__( 'Copied to “%s” as a draft. Switch its status to Live when it’s ready.', 'html-page-publisher' ),
 				$result['slug']
 			),
 			'slug'    => $result['slug'],
 		);
+	}
+
+	/**
+	 * The editor's single Save: the HTML (when it changed), the page's
+	 * settings and its link preview, in that order, so a rename lands last.
+	 *
+	 * @return array
+	 */
+	private static function handle_save() {
+		check_admin_referer( 'htmlpp_action', 'htmlpp_nonce' );
+
+		$slug = self::post_slug( 'htmlpp_save' );
+		if ( '' === $slug || ! HTMLPP_Storage::page_exists( $slug ) ) {
+			return array(
+				'type'    => 'error',
+				'message' => __( 'That page could not be found.', 'html-page-publisher' ),
+			);
+		}
+
+		$messages = array();
+
+		// 1. The HTML, only when it differs from what is saved. Browsers send
+		// textarea line endings as CRLF, so compare without them.
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified above.
+		if ( isset( $_POST['htmlpp_content'] ) && ! self::file_editing_disabled() ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw HTML is the payload; sanitized via HTMLPP_Sanitizer in the service.
+			$posted  = (string) wp_unslash( $_POST['htmlpp_content'] );
+			$current = HTMLPP_Storage::read_page( $slug );
+			if ( false !== $current && str_replace( "\r\n", "\n", $posted ) !== str_replace( "\r\n", "\n", $current ) ) {
+				if ( ! HTMLPP_Plugin::can_write_markup() ) {
+					return array(
+						'type'    => 'error',
+						'message' => HTMLPP_Plugin::markup_denied_message(),
+					);
+				}
+				$result = self::service()->update_html( $slug, $posted );
+				if ( is_wp_error( $result ) ) {
+					return self::error_notice( $result );
+				}
+				$messages[] = __( 'Saved. The previous version is in History.', 'html-page-publisher' );
+			}
+		}
+
+		// 2. Rename, before the settings, so they land on the new slug.
+		$new_slug = isset( $_POST['htmlpp_new_slug'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_POST['htmlpp_new_slug'] ) ) ) : '';
+		if ( '' !== $new_slug && $new_slug !== $slug && ! self::file_editing_disabled() ) {
+			$result = self::service()->rename( $slug, $new_slug );
+			if ( is_wp_error( $result ) ) {
+				return self::error_notice( $result );
+			}
+			$messages[] = sprintf(
+				/* translators: 1: old slug, 2: new slug */
+				__( 'Moved from “%1$s” to “%2$s”. The old address redirects here.', 'html-page-publisher' ),
+				$slug,
+				$new_slug
+			);
+			$slug = $new_slug;
+		}
+
+		// 3. Status, address and link preview. Fields not on the form keep
+		// their saved values.
+		$before = HTMLPP_Meta::get( $slug );
+		$fields = array();
+		if ( isset( $_POST['htmlpp_status'] ) ) {
+			$fields['status'] = 'draft' === sanitize_key( wp_unslash( $_POST['htmlpp_status'] ) ) ? 'draft' : 'published';
+		}
+		if ( isset( $_POST['htmlpp_address'] ) ) {
+			$address = sanitize_key( wp_unslash( $_POST['htmlpp_address'] ) );
+			$path    = isset( $_POST['htmlpp_path'] ) ? sanitize_text_field( wp_unslash( $_POST['htmlpp_path'] ) ) : '';
+			if ( 'home' === $address ) {
+				$fields['path'] = '/';
+			} elseif ( 'path' === $address ) {
+				$fields['path'] = $path;
+			} else {
+				$fields['path'] = '';
+			}
+		}
+		if ( isset( $_POST['htmlpp_flags'] ) ) {
+			// Toggles phrased positively on the form: "show in search results"
+			// and "add site-wide code".
+			$fields['noindex']     = empty( $_POST['htmlpp_indexed'] );
+			$fields['no_snippets'] = empty( $_POST['htmlpp_snippets'] );
+		}
+		foreach ( array( 'seo_title', 'seo_image' ) as $key ) {
+			if ( isset( $_POST[ 'htmlpp_' . $key ] ) ) {
+				$fields[ $key ] = sanitize_text_field( wp_unslash( $_POST[ 'htmlpp_' . $key ] ) );
+			}
+		}
+		if ( isset( $_POST['htmlpp_seo_description'] ) ) {
+			$fields['seo_description'] = sanitize_textarea_field( wp_unslash( $_POST['htmlpp_seo_description'] ) );
+		}
+		// phpcs:enable
+
+		if ( ! empty( $fields ) ) {
+			$result = self::service()->set_meta( $slug, $fields );
+			if ( is_wp_error( $result ) ) {
+				return self::error_notice( $result );
+			}
+			$messages = array_merge( $messages, $result['messages'] );
+
+			$after = HTMLPP_Meta::get( $slug );
+			if ( $before['status'] !== $after['status'] ) {
+				$messages[] = 'draft' === $after['status']
+					? __( 'It’s a draft now: only administrators and people with the preview link can see it.', 'html-page-publisher' )
+					: __( 'It’s live now.', 'html-page-publisher' );
+			}
+		}
+
+		if ( empty( $messages ) ) {
+			$messages[] = __( 'Changes saved.', 'html-page-publisher' );
+		}
+
+		return array(
+			'type'    => 'success',
+			'message' => implode( ' ', array_unique( $messages ) ),
+			'slug'    => $slug,
+		);
+	}
+
+	/**
+	 * Publish the bundled sample page as a draft, to try the plugin.
+	 *
+	 * @return array
+	 */
+	private static function handle_sample() {
+		check_admin_referer( 'htmlpp_action', 'htmlpp_nonce' );
+
+		$html = HTMLPP_Storage::get_contents( HTMLPP_PLUGIN_DIR . 'assets/sample/index.html' );
+		if ( false === $html ) {
+			return array(
+				'type'    => 'error',
+				'message' => __( 'The sample page is missing from the plugin folder.', 'html-page-publisher' ),
+			);
+		}
+
+		$page = self::service()->create(
+			self::free_slug( 'sample-page' ),
+			array(
+				'html'   => $html,
+				'status' => 'draft',
+				'mode'   => 'upload',
+			)
+		);
+		if ( is_wp_error( $page ) ) {
+			return self::error_notice( $page );
+		}
+		return array(
+			'type'    => 'success',
+			'message' => __( 'The sample page is saved as a draft. Open it, change it, then make it live or delete it.', 'html-page-publisher' ),
+			'slug'    => $page['slug'],
+		);
+	}
+
+	/**
+	 * A slug no page uses yet: the one given, or it with -2, -3… added.
+	 *
+	 * @param string $base Wanted slug.
+	 * @return string
+	 */
+	private static function free_slug( $base ) {
+		$base = HTMLPP_Storage::sanitize_slug( $base );
+		$slug = $base;
+		$n    = 2;
+		while ( HTMLPP_Storage::page_exists( $slug ) && $n < 100 ) {
+			$slug = $base . '-' . $n;
+			++$n;
+		}
+		return $slug;
 	}
 
 	/**
@@ -727,6 +902,12 @@ class HTMLPP_Uploader {
 		}
 
 		$page = self::service()->create( $slug, $args );
+		if ( ! is_wp_error( $page ) ) {
+			$placed = self::store_reference_files( $page['slug'] );
+			if ( ! empty( $placed ) ) {
+				$page['file_errors'] = array_merge( $page['file_errors'], $placed );
+			}
+		}
 		if ( is_wp_error( $page ) ) {
 			$notice = self::error_notice( $page );
 			if ( 'htmlpp_exists' === $page->get_error_code() ) {
@@ -781,8 +962,8 @@ class HTMLPP_Uploader {
 			$problems[] = sprintf(
 				/* translators: %d: number of missing files */
 				_n(
-					'%d file the page uses isn’t uploaded yet, so it will show as missing. It’s listed below with a way to add it.',
-					'%d files the page uses aren’t uploaded yet, so they will show as missing. They’re listed below with a way to add each one.',
+					'%d file the page uses wasn’t uploaded, so it shows as missing until you add it from the page’s Files tab.',
+					'%d files the page uses weren’t uploaded, so they show as missing until you add them from the page’s Files tab.',
 					count( $missing ),
 					'html-page-publisher'
 				),
@@ -811,6 +992,49 @@ class HTMLPP_Uploader {
 	| File helpers (shared with HTMLPP_Page_Service)
 	|--------------------------------------------------------------------------
 	*/
+
+	/**
+	 * Store the files the New page screen collected for specific references
+	 * (htmlpp_ref_files[N] with htmlpp_ref_paths[N]) exactly where the page
+	 * looks for them.
+	 *
+	 * @param string $slug Page slug.
+	 * @return string[] Error messages.
+	 */
+	private static function store_reference_files( $slug ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Callers verify the nonce first; each file is sanitized in normalize_file(), each path below.
+		if ( ! isset( $_POST['htmlpp_ref_paths'], $_FILES['htmlpp_ref_files']['name'] ) || ! is_array( $_POST['htmlpp_ref_paths'] ) || ! is_array( $_FILES['htmlpp_ref_files']['name'] ) ) {
+			return array();
+		}
+		$paths  = array_map( 'sanitize_text_field', wp_unslash( (array) $_POST['htmlpp_ref_paths'] ) );
+		$files  = $_FILES['htmlpp_ref_files'];
+		$errors = array();
+		foreach ( $paths as $key => $reference ) {
+			if ( empty( $files['name'][ $key ] ) ) {
+				continue;
+			}
+			$single = self::normalize_file(
+				array(
+					'name'     => $files['name'][ $key ],
+					'type'     => isset( $files['type'][ $key ] ) ? $files['type'][ $key ] : '',
+					'tmp_name' => isset( $files['tmp_name'][ $key ] ) ? $files['tmp_name'][ $key ] : '',
+					'error'    => isset( $files['error'][ $key ] ) ? $files['error'][ $key ] : UPLOAD_ERR_NO_FILE,
+					'size'     => isset( $files['size'][ $key ] ) ? $files['size'][ $key ] : 0,
+				)
+			);
+			$error  = self::upload_error_message( $single['error'] );
+			if ( '' !== $error ) {
+				$errors[] = $single['name'] . ': ' . $error;
+				continue;
+			}
+			$stored = self::service()->store_file_at( $slug, $single, $reference, 'upload' );
+			if ( is_wp_error( $stored ) ) {
+				$errors[] = $single['name'] . ': ' . $stored->get_error_message();
+			}
+		}
+		// phpcs:enable
+		return $errors;
+	}
 
 	/**
 	 * The image_files[] input as a list of single-file arrays.

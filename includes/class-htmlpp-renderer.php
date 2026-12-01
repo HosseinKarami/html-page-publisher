@@ -179,6 +179,13 @@ class HTMLPP_Renderer {
 			}
 		}
 
+		// The dashboard shows pages in frames (list thumbnails, the editor's
+		// preview). Treat those like a draft preview so the site-wide head and
+		// footer code (analytics, pixels) never counts an admin as a visitor.
+		if ( ! $preview && '' === $match['rel'] && self::is_admin_frame() ) {
+			$preview = true;
+		}
+
 		$is_page   = '' === $match['rel'];
 		$candidate = trailingslashit( $page_dir ) . ( $is_page ? 'index.html' : $match['rel'] );
 		$real_file = realpath( $candidate );
@@ -408,6 +415,17 @@ class HTMLPP_Renderer {
 		}
 		wp_safe_redirect( $target, 301, 'HTML Page Publisher' );
 		exit;
+	}
+
+	/**
+	 * Whether this request is the dashboard showing a page in a frame (it
+	 * adds ?htmlpp_frame=1) for someone who manages pages.
+	 *
+	 * @return bool
+	 */
+	private static function is_admin_frame() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag; it only removes code from the response.
+		return isset( $_GET['htmlpp_frame'] ) && is_user_logged_in() && current_user_can( HTMLPP_Plugin::capability() );
 	}
 
 	/**

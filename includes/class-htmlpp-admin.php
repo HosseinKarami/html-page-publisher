@@ -130,32 +130,67 @@ class HTMLPP_Admin {
 	 * Admin URL of a page's editor screen.
 	 *
 	 * @param string $slug Page slug.
+	 * @param string $tab  Optional editor tab: preview, html, files, link or history.
 	 * @return string
 	 */
-	public static function edit_url( $slug ) {
-		return add_query_arg(
-			array(
-				'page'   => self::PAGE_SLUG,
-				'action' => 'edit',
-				'slug'   => $slug,
-			),
-			admin_url( 'admin.php' )
+	public static function edit_url( $slug, $tab = '' ) {
+		$args = array(
+			'page'   => self::PAGE_SLUG,
+			'action' => 'edit',
+			'slug'   => $slug,
 		);
+		if ( '' !== $tab && in_array( $tab, self::editor_tabs(), true ) ) {
+			$args['tab'] = $tab;
+		}
+		return add_query_arg( $args, admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * The editor's tabs, in order.
+	 *
+	 * @return string[]
+	 */
+	public static function editor_tabs() {
+		return array( 'preview', 'html', 'files', 'link', 'history' );
+	}
+
+	/**
+	 * Admin URL of the New page screen.
+	 *
+	 * @return string
+	 */
+	public static function new_url() {
+		return admin_url( 'admin.php?page=' . self::PAGE_SLUG . '-new' );
+	}
+
+	/**
+	 * Admin URL of the AI assistants screen.
+	 *
+	 * @return string
+	 */
+	public static function ai_url() {
+		return admin_url( 'admin.php?page=' . self::PAGE_SLUG . '-ai' );
 	}
 
 	/**
 	 * Admin URL of the settings screen.
 	 *
-	 * @param string $tab Optional tab: general, tracking or ai.
+	 * Settings is one page now. The tab argument is kept for old links:
+	 * "ai" goes to the AI assistants screen, anything else to Settings.
+	 *
+	 * @param string $tab Optional legacy tab: general, tracking or ai.
 	 * @return string
 	 */
 	public static function settings_url( $tab = '' ) {
-		$url = admin_url( 'admin.php?page=' . self::PAGE_SLUG . '-settings' );
-		return '' !== $tab ? add_query_arg( 'tab', $tab, $url ) : $url;
+		if ( 'ai' === $tab ) {
+			return self::ai_url();
+		}
+		return admin_url( 'admin.php?page=' . self::PAGE_SLUG . '-settings' );
 	}
 
 	/**
-	 * Settings tabs: slug => label.
+	 * Settings sections that used to be tabs: slug => label. Kept for
+	 * add-ons that read it.
 	 *
 	 * @return array<string,string>
 	 */
@@ -168,14 +203,12 @@ class HTMLPP_Admin {
 	}
 
 	/**
-	 * The Settings tab this request asks for.
+	 * Admin page slugs this plugin renders.
 	 *
-	 * @return string
+	 * @return string[]
 	 */
-	private function current_settings_tab() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab selector.
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
-		return array_key_exists( $tab, self::settings_tabs() ) ? $tab : 'general';
+	private static function own_pages() {
+		return array( self::PAGE_SLUG, self::PAGE_SLUG . '-new', self::PAGE_SLUG . '-ai', self::PAGE_SLUG . '-settings' );
 	}
 
 	/*
@@ -195,7 +228,7 @@ class HTMLPP_Admin {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen selector only; each action verifies its own nonce.
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		if ( self::PAGE_SLUG !== $page && self::PAGE_SLUG . '-settings' !== $page ) {
+		if ( ! in_array( $page, self::own_pages(), true ) ) {
 			return;
 		}
 
@@ -304,31 +337,45 @@ class HTMLPP_Admin {
 	 * @return string
 	 */
 	private function redirect_target( $notice ) {
-		// Handlers that moved or created a page tell us where it lives now.
-		if ( ! empty( $notice['slug'] ) && in_array( $notice['type'], array( 'success', 'warning' ), true ) ) {
-			// A new page with missing files opens on its edit screen, where
-			// they are listed.
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Read-only routing; the mutation was already nonce-verified.
-			if ( isset( $_POST['htmlpp_upload'] ) && empty( $notice['missing'] ) ) {
-				return self::list_url();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Read-only routing; the mutation was already nonce-verified.
+		$tab    = isset( $_POST['htmlpp_tab'] ) ? sanitize_key( wp_unslash( $_POST['htmlpp_tab'] ) ) : '';
+		$return = isset( $_POST['htmlpp_return'] ) ? sanitize_key( wp_unslash( $_POST['htmlpp_return'] ) ) : '';
+		$ok     = in_array( $notice['type'], array( 'success', 'warning' ), true );
+
+		// Publishing from New page (or the sample page) lands on the
+		// "it's live" state of that screen. A new version uploaded from the
+		// editor goes back to the editor.
+		if ( ( isset( $_POST['htmlpp_upload'] ) || isset( $_POST['htmlpp_sample'] ) ) && $ok && ! empty( $notice['slug'] ) ) {
+			if ( 'edit' === $return ) {
+				return self::edit_url( $notice['slug'], $tab );
 			}
-			return self::edit_url( $notice['slug'] );
+			return add_query_arg( 'published', rawurlencode( $notice['slug'] ), self::new_url() );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Read-only routing; the mutation was already nonce-verified.
-		foreach ( array( 'htmlpp_edit', 'htmlpp_restore', 'htmlpp_asset_upload', 'htmlpp_asset_replace', 'htmlpp_asset_delete', 'htmlpp_page_settings', 'htmlpp_page_seo', 'htmlpp_missing_upload', 'htmlpp_fix_ref', 'htmlpp_duplicate', 'htmlpp_reset_preview' ) as $key ) {
+		// A failed upload goes back where it came from, slug filled in, so
+		// only the file needs choosing again.
+		if ( isset( $_POST['htmlpp_upload'] ) && ! $ok ) {
+			$slug = isset( $_POST['page_slug'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_POST['page_slug'] ) ) ) : '';
+			if ( 'edit' === $return && '' !== $slug ) {
+				return self::edit_url( $slug, $tab );
+			}
+			return '' !== $slug ? add_query_arg( 'prefill_slug', $slug, self::new_url() ) : self::new_url();
+		}
+
+		// Quick actions from the pages list (switch to draft, make live) stay there.
+		if ( 'list' === $return ) {
+			return self::list_url();
+		}
+
+		// Handlers that moved or created a page tell us where it lives now.
+		if ( ! empty( $notice['slug'] ) && $ok ) {
+			return self::edit_url( $notice['slug'], $tab );
+		}
+
+		foreach ( array( 'htmlpp_save', 'htmlpp_edit', 'htmlpp_restore', 'htmlpp_asset_upload', 'htmlpp_asset_replace', 'htmlpp_asset_delete', 'htmlpp_page_settings', 'htmlpp_page_seo', 'htmlpp_missing_upload', 'htmlpp_fix_ref', 'htmlpp_duplicate', 'htmlpp_reset_preview' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) {
 				$slug = HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
-				return '' !== $slug ? self::edit_url( $slug ) : self::list_url();
-			}
-		}
-
-		// A failed upload sends the user back with the slug pre-filled so
-		// only the file(s) need to be picked again.
-		if ( isset( $_POST['htmlpp_upload'], $_POST['page_slug'] ) && 'error' === $notice['type'] ) {
-			$slug = HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_POST['page_slug'] ) ) );
-			if ( '' !== $slug ) {
-				return add_query_arg( 'prefill_slug', $slug, self::list_url() );
+				return '' !== $slug && HTMLPP_Storage::page_exists( $slug ) ? self::edit_url( $slug, $tab ) : self::list_url();
 			}
 		}
 		// phpcs:enable
@@ -371,7 +418,10 @@ class HTMLPP_Admin {
 	 * the plugin for a few days, and never again once dismissed.
 	 */
 	public function maybe_review_notice() {
-		if ( ! current_user_can( HTMLPP_Plugin::capability() ) || ! $this->is_plugin_screen() ) {
+		// Only on the pages list: it's the screen people return to once a
+		// page is live, and it keeps the editor and settings quiet.
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! current_user_can( HTMLPP_Plugin::capability() ) || ! $screen || 'toplevel_page_' . self::PAGE_SLUG !== $screen->id || $this->is_edit_request() ) {
 			return;
 		}
 
@@ -394,27 +444,20 @@ class HTMLPP_Admin {
 		$done_url  = wp_nonce_url( add_query_arg( 'htmlpp_review', 'done' ), 'htmlpp_review' );
 		$later_url = wp_nonce_url( add_query_arg( 'htmlpp_review', 'later' ), 'htmlpp_review' );
 		?>
-		<div class="notice is-dismissible htmlpp-review-notice" data-htmlpp-later="<?php echo esc_url( $later_url ); ?>">
-			<span class="htmlpp-review-notice__icon" aria-hidden="true">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-				</svg>
-			</span>
-			<div class="htmlpp-review-notice__body">
-				<p class="htmlpp-review-notice__title"><?php esc_html_e( 'Enjoying HTML Page Publisher?', 'html-page-publisher' ); ?></p>
-				<p class="htmlpp-review-notice__text"><?php esc_html_e( 'A short review on WordPress.org helps other people find it and keeps the plugin going.', 'html-page-publisher' ); ?></p>
-			</div>
-			<div class="htmlpp-review-notice__actions">
-				<a class="htmlpp-button-primary" href="<?php echo esc_url( self::REVIEW_URL ); ?>" target="_blank" rel="noopener" data-htmlpp-dismiss="<?php echo esc_url( $done_url ); ?>">
+		<div class="notice htmlpp-review-notice hp-review" data-htmlpp-later="<?php echo esc_url( $later_url ); ?>">
+			<?php echo HTMLPP_Admin_UI::app_icon( 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?>
+			<p class="hp-review__text">
+				<strong><?php esc_html_e( 'Is HTML Page Publisher saving you time?', 'html-page-publisher' ); ?></strong>
+				<?php esc_html_e( 'A short review on WordPress.org helps others find it.', 'html-page-publisher' ); ?>
+			</p>
+			<div class="hp-review__actions">
+				<a class="hp-btn hp-btn--secondary hp-btn--sm" href="<?php echo esc_url( self::REVIEW_URL ); ?>" target="_blank" rel="noopener" data-htmlpp-dismiss="<?php echo esc_url( $done_url ); ?>">
+					<?php HTMLPP_Admin_UI::e_icon( 'external', 14, 2 ); ?>
 					<?php esc_html_e( 'Leave a review', 'html-page-publisher' ); ?>
 					<span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'html-page-publisher' ); ?></span>
 				</a>
-				<a class="htmlpp-button-ghost" href="<?php echo esc_url( $later_url ); ?>">
-					<?php esc_html_e( 'Maybe later', 'html-page-publisher' ); ?>
-				</a>
-				<a class="htmlpp-review-notice__never" href="<?php echo esc_url( $done_url ); ?>">
-					<?php esc_html_e( 'I already did / don’t ask again', 'html-page-publisher' ); ?>
-				</a>
+				<a class="hp-link-quiet" href="<?php echo esc_url( $later_url ); ?>"><?php esc_html_e( 'Not now', 'html-page-publisher' ); ?></a>
+				<a class="hp-link-quiet" href="<?php echo esc_url( $done_url ); ?>"><?php esc_html_e( 'Don’t ask again', 'html-page-publisher' ); ?></a>
 			</div>
 		</div>
 		<?php
@@ -557,12 +600,12 @@ class HTMLPP_Admin {
 				'id'      => 'htmlpp-overview',
 				'title'   => __( 'Overview', 'html-page-publisher' ),
 				'content' =>
-					'<p>' . esc_html__( 'HTML Page Publisher serves standalone HTML files — Claude Design exports, pages from ChatGPT or Gemini, or hand-written HTML — at clean, configurable URLs on your own site. Upload a single file or a ZIP bundle, keep drafts private with a preview link, and serve a page at a custom path or as the front page.', 'html-page-publisher' ) . '</p>' .
+					'<p>' . esc_html__( 'HTML Page Publisher serves standalone HTML files (pages made with Claude or ChatGPT, or written by hand) at clean addresses on your own site, outside your theme. Upload a single file or a ZIP of its folder, keep drafts private with a preview link, and give any page its own path or make it the front page.', 'html-page-publisher' ) . '</p>' .
 					'<p><strong>' . esc_html__( 'Publish in three steps:', 'html-page-publisher' ) . '</strong></p>' .
 					'<ol>' .
-					'<li>' . esc_html__( 'Enter a URL-friendly slug (lowercase letters, numbers, and hyphens).', 'html-page-publisher' ) . '</li>' .
-					'<li>' . esc_html__( 'Upload your HTML file, or a ZIP of the exported folder. Claude Design’s export-time runtime wrappers are stripped automatically.', 'html-page-publisher' ) . '</li>' .
-					'<li>' . esc_html__( '(Optional) Upload any images or other files referenced by the HTML. They go into the page’s /assets/ folder.', 'html-page-publisher' ) . '</li>' .
+					'<li>' . esc_html__( 'Open New page and drop your HTML file, or a ZIP of its folder. Markup that Claude adds to its exports is cleaned up automatically.', 'html-page-publisher' ) . '</li>' .
+					'<li>' . esc_html__( 'Check the address. It comes from the page title, and you can change it.', 'html-page-publisher' ) . '</li>' .
+					'<li>' . esc_html__( 'Add any image or file the page uses that wasn’t in the upload, then publish it live or as a draft.', 'html-page-publisher' ) . '</li>' .
 					'</ol>' .
 					'<p>' . sprintf(
 						/* translators: %s: example URL */
@@ -593,7 +636,7 @@ class HTMLPP_Admin {
 					sprintf(
 						/* translators: %s: link to the AI assistants settings tab */
 						esc_html__( 'Yes. On WordPress 6.9 or later, AI assistants connect through an MCP plugin: %s walks you through it. Scripts can use the REST API at /wp-json/htmlpp/v1 with an application password, or WP-CLI commands under "wp htmlpp".', 'html-page-publisher' ),
-						'<a href="' . esc_url( self::settings_url( 'ai' ) ) . '">' . esc_html__( 'Settings → AI assistants', 'html-page-publisher' ) . '</a>'
+						'<a href="' . esc_url( self::ai_url() ) . '">' . esc_html__( 'AI assistants', 'html-page-publisher' ) . '</a>'
 					) . '</p>' .
 					'<p><strong>' . esc_html__( 'Does it work with caching / CDNs?', 'html-page-publisher' ) . '</strong><br>' .
 					esc_html__( 'Yes. Pages are served with ETag and Last-Modified headers and answer conditional requests with 304, so browsers and CDNs revalidate cheaply. Edits show immediately. Use the htmlpp_cache_max_age filter to let CDNs cache the HTML itself.', 'html-page-publisher' ) . '</p>',
@@ -915,20 +958,20 @@ class HTMLPP_Admin {
 			'htmlpp-admin',
 			HTMLPP_PLUGIN_URL . 'assets/css/admin.css',
 			array(),
-			HTMLPP_VERSION
+			self::asset_version( 'assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
 			'htmlpp-admin',
 			HTMLPP_PLUGIN_URL . 'assets/js/admin.js',
 			array(),
-			HTMLPP_VERSION,
+			self::asset_version( 'assets/js/admin.js' ),
 			true
 		);
 
-		// The AI assistants tab opens MCP plugins' details in core's plugin modal.
-		$is_settings = false !== strpos( (string) $hook_suffix, self::PAGE_SLUG . '-settings' );
-		if ( $is_settings && current_user_can( 'install_plugins' ) ) {
+		// The AI assistants screen opens MCP plugins' details in core's plugin modal.
+		$is_ai = false !== strpos( (string) $hook_suffix, self::PAGE_SLUG . '-ai' );
+		if ( $is_ai && current_user_can( 'install_plugins' ) ) {
 			add_thickbox();
 			wp_enqueue_script( 'plugin-install' );
 		}
@@ -937,17 +980,39 @@ class HTMLPP_Admin {
 			'htmlpp-admin',
 			'htmlppL10n',
 			array(
-				/* translators: %d: number of selected files */
-				'filesSelected' => __( '%d files selected', 'html-page-publisher' ),
-				/* translators: %s: combined size of the selected files, e.g. 1.2 MB */
-				'total'         => __( '%s total', 'html-page-publisher' ),
-				'unsaved'       => __( 'You have unsaved changes to this page’s HTML.', 'html-page-publisher' ),
-				'noMatches'     => __( 'No pages match your search.', 'html-page-publisher' ),
-				'copied'        => __( 'Copied', 'html-page-publisher' ),
+				'copied'      => __( 'Copied', 'html-page-publisher' ),
+				'unsaved'     => __( 'You have unsaved changes to this page.', 'html-page-publisher' ),
+				/* translators: %s: search text */
+				'noMatches'   => __( 'No pages match “%s”', 'html-page-publisher' ),
+				'cancel'      => __( 'Cancel', 'html-page-publisher' ),
+				'confirm'     => __( 'Confirm', 'html-page-publisher' ),
+				'readError'   => __( 'This file couldn’t be read. Choose it again.', 'html-page-publisher' ),
+				'wrongType'   => __( 'Choose an .html or .htm file, or a .zip of the page’s folder.', 'html-page-publisher' ),
+				'zipNoIndex'  => __( 'The ZIP has no index.html at its top level, so it can’t be published. Put index.html in the folder’s root and zip it again.', 'html-page-publisher' ),
+				'noZip'       => __( 'This server can’t open ZIP files. Upload the HTML file and add its other files separately.', 'html-page-publisher' ),
+				/* translators: 1: number of files in a ZIP, 2: total size, e.g. 2.4 MB */
+				'zipSummary'  => __( 'index.html and %1$d files, %2$s', 'html-page-publisher' ),
+				/* translators: %s: file size, e.g. 48 KB */
+				'htmlSummary' => __( 'HTML file, %s', 'html-page-publisher' ),
+				'missing'     => __( 'Missing', 'html-page-publisher' ),
+				'added'       => __( 'Added', 'html-page-publisher' ),
+				/* translators: %s: file name, e.g. lamp.png */
+				'dropMissing' => __( 'Drop %s here, or', 'html-page-publisher' ),
+				'chooseIt'    => __( 'choose it', 'html-page-publisher' ),
+				'noRefs'      => __( 'The page doesn’t use any other files.', 'html-page-publisher' ),
+				'zipFiles'    => __( 'Files in the ZIP are checked after you publish.', 'html-page-publisher' ),
+				'liveHelp'    => __( 'Live pages are public and listed for search engines.', 'html-page-publisher' ),
+				'draftHelp'   => __( 'Hidden until you publish it. You get a private preview link.', 'html-page-publisher' ),
+				/* translators: %s: page slug */
+				'taken'       => __( '%s is already a page. Publishing replaces it, and its current version is kept in its history.', 'html-page-publisher' ),
+				'replaceIt'   => __( 'Replace it', 'html-page-publisher' ),
+				'takenLocked' => __( 'That address is already a page, and replacing pages is turned off on this site. Choose another address.', 'html-page-publisher' ),
+				'noPreview'   => __( 'The preview appears once you choose a file.', 'html-page-publisher' ),
+				'zipPreview'  => __( 'A ZIP’s preview appears after you publish it.', 'html-page-publisher' ),
 			)
 		);
 
-		if ( $is_settings && 'ai' === $this->current_settings_tab() ) {
+		if ( $is_ai ) {
 			wp_localize_script(
 				'htmlpp-admin',
 				'htmlppConnect',
@@ -999,6 +1064,18 @@ class HTMLPP_Admin {
 	}
 
 	/**
+	 * Version string for an admin asset: the plugin version plus the file's
+	 * modification time, so browsers never keep an old copy after an update.
+	 *
+	 * @param string $file Path relative to the plugin folder.
+	 * @return string
+	 */
+	private static function asset_version( $file ) {
+		$mtime = @filemtime( HTMLPP_PLUGIN_DIR . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A missing file just means no suffix.
+		return HTMLPP_VERSION . ( $mtime ? '.' . $mtime : '' );
+	}
+
+	/**
 	 * Add a scoping class to <body> on plugin pages.
 	 *
 	 * @param string $classes Existing body classes.
@@ -1018,17 +1095,35 @@ class HTMLPP_Admin {
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_upload_page' ),
-			'dashicons-media-document',
+			HTMLPP_Admin_UI::menu_icon(),
 			30
 		);
 
 		add_submenu_page(
 			self::PAGE_SLUG,
 			__( 'HTML Pages', 'html-page-publisher' ),
-			__( 'All Pages', 'html-page-publisher' ),
+			__( 'All pages', 'html-page-publisher' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			array( $this, 'render_upload_page' )
+		);
+
+		$this->screens[] = add_submenu_page(
+			self::PAGE_SLUG,
+			__( 'New page', 'html-page-publisher' ),
+			__( 'New page', 'html-page-publisher' ),
+			'manage_options',
+			self::PAGE_SLUG . '-new',
+			array( $this, 'render_new_page' )
+		);
+
+		$this->screens[] = add_submenu_page(
+			self::PAGE_SLUG,
+			__( 'AI assistants', 'html-page-publisher' ),
+			__( 'AI assistants', 'html-page-publisher' ),
+			'manage_options',
+			self::PAGE_SLUG . '-ai',
+			array( $this, 'render_ai_page' )
 		);
 
 		$this->screens[] = add_submenu_page(
@@ -1056,12 +1151,19 @@ class HTMLPP_Admin {
 	}
 
 	/**
-	 * Render the upload / list page.
+	 * Stop unless the current user may manage pages.
 	 */
-	public function render_upload_page() {
+	private function require_capability() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'html-page-publisher' ) );
 		}
+	}
+
+	/**
+	 * Render the pages list (or the editor, for ?action=edit).
+	 */
+	public function render_upload_page() {
+		$this->require_capability();
 
 		$notice = self::take_notice();
 
@@ -1074,42 +1176,115 @@ class HTMLPP_Admin {
 			HTMLPP_Delivery::schedule_check();
 		}
 
-		$pages = HTMLPP_Storage::list_pages();
+		$rows = self::list_rows( HTMLPP_Storage::list_pages() );
 
-		include HTMLPP_PLUGIN_DIR . 'views/admin-upload.php';
+		include HTMLPP_PLUGIN_DIR . 'views/admin-list.php';
+	}
+
+	/**
+	 * What the pages list shows for each page.
+	 *
+	 * @param array $pages HTMLPP_Storage::list_pages().
+	 * @return array[]
+	 */
+	private static function list_rows( array $pages ) {
+		$rows = array();
+		foreach ( $pages as $page ) {
+			$meta   = ! empty( $page['meta'] ) ? $page['meta'] : HTMLPP_Meta::get( $page['slug'] );
+			$public = HTMLPP_Meta::is_public( $meta );
+			$change = HTMLPP_History::last_change( $page['slug'] );
+			$rows[] = array(
+				'slug'     => $page['slug'],
+				'title'    => '' !== $page['title'] ? $page['title'] : $page['slug'],
+				'url'      => $page['url'],
+				'public'   => $public,
+				'home'     => HTMLPP_Meta::HOME === $meta['path'],
+				'noindex'  => ! empty( $meta['noindex'] ),
+				'modified' => (int) $page['modified'],
+				'who'      => $change ? $change['who'] : '',
+				'ai'       => $change ? $change['ai'] : false,
+				'image'    => '' !== $meta['seo_image'] ? HTMLPP_Renderer::seo_image_url( $page['slug'], $meta['seo_image'] ) : '',
+				'frame'    => $public ? $page['url'] : HTMLPP_Meta::preview_url( $page['slug'] ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Render the New page screen (and, after publishing, its "it's live" state).
+	 */
+	public function render_new_page() {
+		$this->require_capability();
+
+		$notice = self::take_notice();
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only screen state.
+		$published = isset( $_GET['published'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_GET['published'] ) ) ) : '';
+		$prefill   = isset( $_GET['prefill_slug'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_GET['prefill_slug'] ) ) ) : '';
+		// phpcs:enable
+
+		$page    = null;
+		$missing = array();
+		if ( '' !== $published && HTMLPP_Storage::page_exists( $published ) ) {
+			$page    = htmlpp()->pages->describe( $published );
+			$missing = htmlpp()->pages->missing_files( $published );
+			$missing = is_wp_error( $missing ) ? array() : $missing;
+		}
+
+		$address   = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page_url( 'your-page' ) );
+		$slugs     = wp_list_pluck( HTMLPP_Storage::list_pages(), 'slug' );
+		$zip_ok    = class_exists( 'ZipArchive' );
+		$locked    = HTMLPP_Uploader::file_editing_disabled();
+		$accept    = HTMLPP_Uploader::accept_attribute();
+		$max_bytes = wp_max_upload_size();
+
+		include HTMLPP_PLUGIN_DIR . 'views/admin-new.php';
+	}
+
+	/**
+	 * Render the AI assistants screen.
+	 */
+	public function render_ai_page() {
+		$this->require_capability();
+
+		$notice = self::take_notice();
+		$ai     = HTMLPP_Abilities::status();
+
+		include HTMLPP_PLUGIN_DIR . 'views/admin-ai.php';
 	}
 
 	/**
 	 * Render the settings page.
 	 */
 	public function render_settings_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to access this page.', 'html-page-publisher' ) );
-		}
+		$this->require_capability();
 
-		$tab = $this->current_settings_tab();
-		if ( 'general' === $tab && HTMLPP_Delivery::check_is_stale() ) {
+		if ( HTMLPP_Delivery::check_is_stale() ) {
 			HTMLPP_Delivery::run_check();
 		}
+		$notice      = self::take_notice();
 		$protection  = HTMLPP_Storage::direct_access_status();
-		$recheck_url = wp_nonce_url( add_query_arg( 'htmlpp_recheck', '1', self::settings_url( 'general' ) ), 'htmlpp_recheck' );
-		$ai          = HTMLPP_Abilities::status();
+		$recheck_url = wp_nonce_url( add_query_arg( 'htmlpp_recheck', '1', self::settings_url() ), 'htmlpp_recheck' );
 
 		include HTMLPP_PLUGIN_DIR . 'views/admin-settings.php';
 	}
 
 	/**
-	 * Render the per-page HTML editor screen.
+	 * Render the per-page editor screen.
 	 *
 	 * @param array|null $notice Notice stashed by handle_actions().
 	 */
 	private function render_edit_screen( $notice ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen selector; mutations are verified in HTMLPP_Uploader.
-		$slug = isset( $_GET['slug'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_GET['slug'] ) ) ) : '';
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only screen selectors; mutations are verified in HTMLPP_Uploader.
+		$slug    = isset( $_GET['slug'] ) ? HTMLPP_Storage::sanitize_slug( sanitize_text_field( wp_unslash( $_GET['slug'] ) ) ) : '';
+		$tab     = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'preview';
+		$compare = isset( $_GET['compare'] ) ? sanitize_file_name( wp_unslash( $_GET['compare'] ) ) : '';
+		// phpcs:enable
+		$tab = in_array( $tab, self::editor_tabs(), true ) ? $tab : 'preview';
 
 		$content = '' !== $slug ? HTMLPP_Storage::read_page( $slug ) : false;
 
-		// Unknown / missing page: fall back to the list with an error notice.
+		// Unknown / missing page: back to the list with an error notice.
 		if ( '' === $slug || false === $content ) {
 			if ( ! $notice ) {
 				$notice = array(
@@ -1117,24 +1292,72 @@ class HTMLPP_Admin {
 					'message' => __( 'That page could not be found.', 'html-page-publisher' ),
 				);
 			}
-			$pages = HTMLPP_Storage::list_pages();
-			include HTMLPP_PLUGIN_DIR . 'views/admin-upload.php';
+			$rows = self::list_rows( HTMLPP_Storage::list_pages() );
+			include HTMLPP_PLUGIN_DIR . 'views/admin-list.php';
 			return;
 		}
 
 		$editing_disabled = HTMLPP_Uploader::file_editing_disabled();
-		$backups          = HTMLPP_Storage::list_backups( $slug );
 		$assets           = HTMLPP_Storage::list_files( $slug );
 		$page_url         = HTMLPP_Storage::public_page_url( $slug );
-		$list_url         = self::list_url();
 		$meta             = HTMLPP_Meta::get( $slug );
+		$public           = HTMLPP_Meta::is_public( $meta );
 		$preview_url      = HTMLPP_Meta::preview_url( $slug );
 		$accept           = HTMLPP_Uploader::accept_attribute();
 		$missing          = htmlpp()->pages->missing_files( $slug );
 		$missing          = is_wp_error( $missing ) ? array() : $missing;
 		$seo_own          = HTMLPP_Seo::page_values( $content, HTMLPP_Storage::public_file_url( $slug, '' ) );
 		$seo_image_url    = HTMLPP_Renderer::seo_image_url( $slug, $meta['seo_image'] );
+		$title            = HTMLPP_Storage::extract_title( HTMLPP_Storage::index_file( $slug ) );
+		$versions         = HTMLPP_History::versions( $slug );
+		$used             = self::used_files( $slug, $content, $assets );
+		$compare_html     = '';
+		$compare_label    = '';
+		if ( '' !== $compare ) {
+			foreach ( $versions as $version ) {
+				if ( $version['name'] === $compare ) {
+					$compare_label = HTMLPP_History::format_time( $version['time'] );
+					$compare_html  = HTMLPP_History::compare( $slug, $compare, $compare_label );
+					$tab           = 'history';
+				}
+			}
+		}
 
 		include HTMLPP_PLUGIN_DIR . 'views/admin-edit.php';
+	}
+
+	/**
+	 * Which of a page's files its HTML (or its CSS) refers to.
+	 *
+	 * @param string $slug    Page slug.
+	 * @param string $content The page's HTML.
+	 * @param array  $assets  HTMLPP_Storage::list_files().
+	 * @return array<string,bool> Reference => used.
+	 */
+	private static function used_files( $slug, $content, array $assets ) {
+		$existing = array_column( $assets, 'reference' );
+		$read_css = static function ( $reference ) use ( $slug ) {
+			$path = HTMLPP_Storage::file_path( $slug, $reference );
+			return '' === $path ? false : HTMLPP_Storage::get_contents( $path );
+		};
+		$refs     = HTMLPP_References::referenced(
+			$content,
+			$existing,
+			$read_css,
+			array(
+				'extensions' => HTMLPP_Uploader::allowed_asset_extensions(),
+				'roots'      => array(
+					HTMLPP_Storage::public_page_url( $slug ),
+					HTMLPP_Storage::public_page_url( $slug, true ),
+					HTMLPP_Delivery::files_url( $slug ),
+				),
+			)
+		);
+		$refs     = array_fill_keys( $refs, true );
+		$used     = array();
+		foreach ( $existing as $reference ) {
+			$used[ $reference ] = isset( $refs[ $reference ] );
+		}
+		return $used;
 	}
 }

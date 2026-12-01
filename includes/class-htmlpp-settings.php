@@ -88,11 +88,11 @@ class HTMLPP_Settings {
 			)
 		);
 
-		add_settings_section( 'htmlpp_url_section', __( 'Page URLs', 'html-page-publisher' ), null, self::PAGE_GENERAL );
+		add_settings_section( 'htmlpp_url_section', __( 'Page addresses', 'html-page-publisher' ), null, self::PAGE_GENERAL );
 
 		add_settings_field(
 			'url_prefix',
-			__( 'URL prefix', 'html-page-publisher' ),
+			__( 'Address prefix', 'html-page-publisher' ),
 			array( $this, 'field_prefix' ),
 			self::PAGE_GENERAL,
 			'htmlpp_url_section',
@@ -112,7 +112,7 @@ class HTMLPP_Settings {
 
 		add_settings_field(
 			'file_delivery',
-			__( 'Load CSS, JS and images', 'html-page-publisher' ),
+			__( 'Load CSS, JavaScript and images', 'html-page-publisher' ),
 			array( $this, 'field_file_delivery' ),
 			self::PAGE_GENERAL,
 			'htmlpp_files_section',
@@ -123,7 +123,7 @@ class HTMLPP_Settings {
 
 		add_settings_field(
 			'head_snippet',
-			__( 'Head snippet', 'html-page-publisher' ),
+			__( 'Head code', 'html-page-publisher' ),
 			array( $this, 'field_head_snippet' ),
 			self::PAGE_TRACKING,
 			'htmlpp_snippets_section',
@@ -132,7 +132,7 @@ class HTMLPP_Settings {
 
 		add_settings_field(
 			'footer_snippet',
-			__( 'Footer snippet', 'html-page-publisher' ),
+			__( 'Footer code', 'html-page-publisher' ),
 			array( $this, 'field_footer_snippet' ),
 			self::PAGE_TRACKING,
 			'htmlpp_snippets_section',
@@ -146,7 +146,8 @@ class HTMLPP_Settings {
 			__( 'Canonical link', 'html-page-publisher' ),
 			array( $this, 'field_canonical' ),
 			self::PAGE_TRACKING,
-			'htmlpp_seo_section'
+			'htmlpp_seo_section',
+			array( 'hide_title' => true )
 		);
 	}
 
@@ -159,11 +160,11 @@ class HTMLPP_Settings {
 	private static function section_description( $id ) {
 		switch ( $id ) {
 			case 'htmlpp_url_section':
-				return __( 'Where your pages are served on this site.', 'html-page-publisher' );
+				return __( 'Where your pages live on this site.', 'html-page-publisher' );
 			case 'htmlpp_files_section':
-				return __( 'How a page’s own files reach visitors’ browsers.', 'html-page-publisher' );
+				return __( 'How a page’s own CSS, JavaScript and images reach visitors.', 'html-page-publisher' );
 			case 'htmlpp_snippets_section':
-				return __( 'Analytics (GA4, GTM, Meta Pixel), fonts, a consent banner or a chat widget, added to every published page. A page can opt out in its own settings.', 'html-page-publisher' );
+				return __( 'Analytics (GA4, GTM, Meta Pixel), fonts, a consent banner or a chat widget, added to every published page. A page can leave them out in its own settings.', 'html-page-publisher' );
 			case 'htmlpp_seo_section':
 				return __( 'How search engines see your pages.', 'html-page-publisher' );
 		}
@@ -171,14 +172,16 @@ class HTMLPP_Settings {
 	}
 
 	/**
-	 * Print a Settings API page's sections as cards, one row per field.
+	 * Print a Settings API page's sections, one row per section: its title
+	 * and description on the left, its fields on the right.
 	 *
 	 * Replaces do_settings_sections() so the screen matches the rest of the
 	 * plugin, while sections and fields that add-ons register still show.
 	 *
-	 * @param string $page Settings API page id.
+	 * @param string     $page  Settings API page id.
+	 * @param callable[] $after Optional section id => callback printed after its fields.
 	 */
-	public static function render_sections( $page ) {
+	public static function render_sections( $page, array $after = array() ) {
 		global $wp_settings_sections, $wp_settings_fields;
 
 		if ( empty( $wp_settings_sections[ $page ] ) ) {
@@ -189,35 +192,36 @@ class HTMLPP_Settings {
 			$description = self::section_description( $section['id'] );
 			$fields      = isset( $wp_settings_fields[ $page ][ $section['id'] ] ) ? (array) $wp_settings_fields[ $page ][ $section['id'] ] : array();
 			?>
-			<section class="htmlpp-card htmlpp-settings-card" id="<?php echo esc_attr( $section['id'] ); ?>">
-				<div class="htmlpp-card__header">
-					<div>
-						<h2 class="htmlpp-card__title"><?php echo esc_html( $section['title'] ); ?></h2>
-						<?php if ( '' !== $description ) : ?>
-							<p class="htmlpp-card__subtitle"><?php echo esc_html( $description ); ?></p>
-						<?php endif; ?>
-					</div>
+			<section class="hp-sset" id="<?php echo esc_attr( $section['id'] ); ?>">
+				<div class="hp-sset__intro">
+					<h2><?php echo esc_html( $section['title'] ); ?></h2>
+					<?php if ( '' !== $description ) : ?>
+						<p><?php echo esc_html( $description ); ?></p>
+					<?php endif; ?>
 				</div>
-				<div class="htmlpp-card__body">
+				<div class="hp-sset__fields">
 					<?php
 					if ( ! empty( $section['callback'] ) && is_callable( $section['callback'] ) ) {
 						call_user_func( $section['callback'], $section );
 					}
 					foreach ( $fields as $field ) :
 						?>
-						<div class="htmlpp-setting">
-							<div class="htmlpp-setting__label">
-								<?php if ( ! empty( $field['args']['label_for'] ) ) : ?>
-									<label for="<?php echo esc_attr( $field['args']['label_for'] ); ?>"><?php echo esc_html( $field['title'] ); ?></label>
-								<?php else : ?>
-									<span><?php echo esc_html( $field['title'] ); ?></span>
-								<?php endif; ?>
-							</div>
-							<div class="htmlpp-setting__control">
-								<?php call_user_func( $field['callback'], $field['args'] ); ?>
-							</div>
+						<div class="hp-field">
+							<?php if ( '' === (string) $field['title'] || ! empty( $field['args']['hide_title'] ) ) : ?>
+								<?php // The control carries its own label. ?>
+							<?php elseif ( ! empty( $field['args']['label_for'] ) ) : ?>
+								<label class="hp-label" for="<?php echo esc_attr( $field['args']['label_for'] ); ?>"><?php echo esc_html( $field['title'] ); ?></label>
+							<?php else : ?>
+								<p class="hp-label"><?php echo esc_html( $field['title'] ); ?></p>
+							<?php endif; ?>
+							<?php call_user_func( $field['callback'], $field['args'] ); ?>
 						</div>
 					<?php endforeach; ?>
+					<?php
+					if ( isset( $after[ $section['id'] ] ) && is_callable( $after[ $section['id'] ] ) ) {
+						call_user_func( $after[ $section['id'] ] );
+					}
+					?>
 				</div>
 			</section>
 			<?php
@@ -236,11 +240,12 @@ class HTMLPP_Settings {
 		<textarea
 			name="<?php echo esc_attr( self::OPTION ); ?>[<?php echo esc_attr( $key ); ?>]"
 			id="htmlpp-<?php echo esc_attr( $key ); ?>"
-			class="large-text code"
-			rows="6"
+			class="hp-input hp-input--code"
+			rows="5"
 			spellcheck="false"
+			autocomplete="off"
 		><?php echo esc_textarea( $settings[ $key ] ); ?></textarea>
-		<p class="description"><?php echo esc_html( $where ); ?></p>
+		<p class="hp-help"><?php echo esc_html( $where ); ?></p>
 		<?php
 	}
 
@@ -248,14 +253,14 @@ class HTMLPP_Settings {
 	 * Head snippet field.
 	 */
 	public function field_head_snippet() {
-		$this->snippet_field( 'head_snippet', __( 'Inserted just before </head>. Paste full tags, e.g. the GA4 or GTM <script> block.', 'html-page-publisher' ) );
+		$this->snippet_field( 'head_snippet', __( 'Added just before </head> on every published page. Paste whole tags, like the GA4 or GTM <script> block.', 'html-page-publisher' ) );
 	}
 
 	/**
 	 * Footer snippet field.
 	 */
 	public function field_footer_snippet() {
-		$this->snippet_field( 'footer_snippet', __( 'Inserted just before </body>.', 'html-page-publisher' ) );
+		$this->snippet_field( 'footer_snippet', __( 'Added just before </body>.', 'html-page-publisher' ) );
 	}
 
 	/**
@@ -265,11 +270,13 @@ class HTMLPP_Settings {
 		$settings = self::get_settings();
 		?>
 		<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[canonical]" value="0" />
-		<label class="htmlpp-checkbox">
-			<input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[canonical]" value="1" <?php checked( ! empty( $settings['canonical'] ) ); ?> />
-			<span><?php esc_html_e( 'Add a <link rel="canonical"> to pages that do not already have one', 'html-page-publisher' ); ?></span>
+		<label class="hp-switchrow">
+			<span class="hp-switchrow__text">
+				<span><?php esc_html_e( 'Add a canonical link', 'html-page-publisher' ); ?></span>
+				<span class="hp-help"><?php esc_html_e( 'To pages that don’t have one, so the pages address, a custom path and a subdomain never compete in search.', 'html-page-publisher' ); ?></span>
+			</span>
+			<input type="checkbox" class="hp-switch" role="switch" name="<?php echo esc_attr( self::OPTION ); ?>[canonical]" value="1" <?php checked( ! empty( $settings['canonical'] ) ); ?> />
 		</label>
-		<p class="description"><?php esc_html_e( 'Points search engines at the page’s public URL so the prefix URL, a custom path and a subdomain never compete with each other.', 'html-page-publisher' ); ?></p>
 		<?php
 	}
 
@@ -374,13 +381,21 @@ class HTMLPP_Settings {
 			HTMLPP_Delivery::UPLOADS  => __( 'Straight from the uploads folder', 'html-page-publisher' ),
 		);
 		?>
-		<select id="htmlpp-file_delivery" name="<?php echo esc_attr( self::OPTION ); ?>[file_delivery]">
+		<div class="hp-choices" role="radiogroup" id="htmlpp-file_delivery">
 			<?php foreach ( $options as $value => $label ) : ?>
-				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $choice, $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<label class="hp-choice">
+					<input type="radio" name="<?php echo esc_attr( self::OPTION ); ?>[file_delivery]" value="<?php echo esc_attr( $value ); ?>" <?php checked( $choice, $value ); ?> />
+					<span class="hp-choice__text">
+						<span><?php echo esc_html( $label ); ?></span>
+						<?php if ( HTMLPP_Delivery::AUTO === $value ) : ?>
+							<span class="hp-help"><?php echo esc_html( self::file_delivery_status_text( $record ) ); ?></span>
+						<?php elseif ( HTMLPP_Delivery::UPLOADS === $value ) : ?>
+							<span class="hp-help"><?php esc_html_e( 'For hosts like WordPress.com that answer requests for CSS, JavaScript and images themselves, so pages show unstyled. Nothing in your HTML changes.', 'html-page-publisher' ); ?></span>
+						<?php endif; ?>
+					</span>
+				</label>
 			<?php endforeach; ?>
-		</select>
-		<p class="description"><?php echo esc_html( self::file_delivery_status_text( $record ) ); ?></p>
-		<p class="description"><?php esc_html_e( 'Some hosts, WordPress.com among them, answer requests for CSS, JavaScript and image files themselves, so they never reach WordPress and pages show unstyled or blank. On those hosts pages load their files straight from the uploads folder instead. Nothing is changed in your HTML.', 'html-page-publisher' ); ?></p>
+		</div>
 		<?php
 	}
 
@@ -416,21 +431,18 @@ class HTMLPP_Settings {
 		$settings = self::get_settings();
 		$home     = trailingslashit( home_url() );
 		?>
-		<input type="text"
-			id="htmlpp-url_prefix"
-			name="<?php echo esc_attr( self::OPTION ); ?>[url_prefix]"
-			value="<?php echo esc_attr( $settings['url_prefix'] ); ?>"
-			class="regular-text"
-			pattern="[a-z0-9\-]+" />
-		<p class="description">
-			<?php
-			printf(
-				/* translators: %s: example URL showing prefix */
-				esc_html__( 'Pages will be served at: %s', 'html-page-publisher' ),
-				'<code>' . esc_html( $home ) . '<strong>' . esc_html( $settings['url_prefix'] ) . '</strong>/your-slug/</code>'
-			);
-			?>
-		</p>
+		<div class="hp-input hp-input--affix">
+			<span class="hp-affix"><?php echo esc_html( preg_replace( '#^https?://#', '', $home ) ); ?></span>
+			<input type="text"
+				id="htmlpp-url_prefix"
+				name="<?php echo esc_attr( self::OPTION ); ?>[url_prefix]"
+				value="<?php echo esc_attr( $settings['url_prefix'] ); ?>"
+				pattern="[a-z0-9\-]+"
+				spellcheck="false"
+				autocomplete="off" />
+			<span class="hp-affix">/your-page</span>
+		</div>
+		<p class="hp-help"><?php esc_html_e( 'Changing it moves every page that uses it.', 'html-page-publisher' ); ?></p>
 		<?php
 	}
 
@@ -444,10 +456,12 @@ class HTMLPP_Settings {
 			id="htmlpp-subdomain"
 			name="<?php echo esc_attr( self::OPTION ); ?>[subdomain]"
 			value="<?php echo esc_attr( $settings['subdomain'] ); ?>"
-			class="regular-text"
-			placeholder="sales.example.com" />
-		<p class="description"><?php esc_html_e( 'Optional. Also serves every page at the root of another hostname, such as https://sales.example.com/your-slug/.', 'html-page-publisher' ); ?></p>
-		<details class="htmlpp-details">
+			class="hp-input hp-input--mono"
+			placeholder="sales.example.com"
+			spellcheck="false"
+			autocomplete="off" />
+		<p class="hp-help"><?php esc_html_e( 'Optional. Also serves every page at the root of another hostname, like sales.example.com/your-page.', 'html-page-publisher' ); ?></p>
+		<details class="hp-details">
 			<summary><?php esc_html_e( 'How to set up a subdomain', 'html-page-publisher' ); ?></summary>
 			<ol>
 				<li><?php esc_html_e( 'Create a DNS record that points the subdomain at this server.', 'html-page-publisher' ); ?></li>

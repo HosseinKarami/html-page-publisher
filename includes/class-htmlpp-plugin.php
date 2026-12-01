@@ -108,6 +108,7 @@ final class HTMLPP_Plugin {
 	 */
 	private function __construct() {
 		$this->pages = new HTMLPP_Page_Service();
+		new HTMLPP_History();
 
 		// Renderer runs on all requests so it can intercept page serving.
 		$this->renderer = new HTMLPP_Renderer();

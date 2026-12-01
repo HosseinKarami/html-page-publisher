@@ -197,6 +197,9 @@ class HTMLPP_Page_Service {
 
 		$html = HTMLPP_Sanitizer::sanitize( $html, $slug, 'upload' );
 
+		if ( $exists ) {
+			self::history_context( 'upload', array(), false );
+		}
 		$written = $exists
 			? HTMLPP_Storage::write_page( $slug, $html )
 			: HTMLPP_Storage::put_contents( trailingslashit( $page_dir ) . 'index.html', $html );
@@ -272,6 +275,7 @@ class HTMLPP_Page_Service {
 			return new WP_Error( 'htmlpp_empty', __( 'Content is empty — nothing was saved.', 'html-page-publisher' ), array( 'status' => 400 ) );
 		}
 		$clean = HTMLPP_Sanitizer::sanitize( (string) $html, $page['slug'], 'edit' );
+		self::history_context( 'html', array(), false );
 		if ( ! HTMLPP_Storage::write_page( $page['slug'], $clean ) ) {
 			return new WP_Error( 'htmlpp_fs', __( 'Could not save changes. Check uploads folder permissions.', 'html-page-publisher' ), array( 'status' => 500 ) );
 		}
@@ -337,6 +341,7 @@ class HTMLPP_Page_Service {
 			$html = substr_replace( $html, $replace, strpos( $html, $find ), strlen( $find ) );
 		}
 
+		self::history_context( 'edit' );
 		return $this->update_html( $page['slug'], $html );
 	}
 
@@ -895,6 +900,7 @@ class HTMLPP_Page_Service {
 			);
 		}
 
+		self::history_context( 'fix_ref' );
 		$saved = $this->update_html( $page['slug'], $html );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
@@ -986,9 +992,29 @@ class HTMLPP_Page_Service {
 		if ( HTMLPP_Uploader::file_editing_disabled() ) {
 			return new WP_Error( 'htmlpp_locked', __( 'HTML editing is disabled by the DISALLOW_FILE_EDIT / DISALLOW_FILE_MODS constant.', 'html-page-publisher' ), array( 'status' => 403 ) );
 		}
+		self::history_context(
+			'restore',
+			array(
+				'from'   => basename( (string) $backup ),
+				'from_t' => class_exists( 'HTMLPP_History', false ) ? HTMLPP_History::written_time( $page['slug'], $backup ) : 0,
+			)
+		);
 		if ( ! HTMLPP_Storage::restore_backup( $page['slug'], $backup ) ) {
 			return new WP_Error( 'htmlpp_not_found', __( 'Could not restore that backup.', 'html-page-publisher' ), array( 'status' => 404 ) );
 		}
 		return $this->describe( $page['slug'] );
+	}
+
+	/**
+	 * Tell the version history what the next write is.
+	 *
+	 * @param string $action  Action key (html, edit, upload, restore, fix_ref).
+	 * @param array  $extra   Extra details stored with the version.
+	 * @param bool   $replace False to keep a context a caller already set.
+	 */
+	private static function history_context( $action, array $extra = array(), $replace = true ) {
+		if ( class_exists( 'HTMLPP_History', false ) ) {
+			HTMLPP_History::set_context( $action, $extra, $replace );
+		}
 	}
 }

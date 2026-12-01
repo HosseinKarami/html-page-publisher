@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample page</title>
+<meta name="description" content="A sample page published with HTML Page Publisher. Change it, then make it live or delete it.">
+<style>
+  :root { --ink: #16181d; --muted: #5d6470; --paper: #eef4f0; --accent: #1f7a55; --card: #ffffff; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--paper); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0; }
+  .logo { font-weight: 800; letter-spacing: -0.02em; font-size: 20px; }
+  .tag { font-size: 14px; color: var(--muted); }
+  .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; padding: 56px 0 72px; }
+  h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; }
+  .lead { margin-top: 20px; max-width: 34em; font-size: 19px; color: var(--muted); }
+  .cta { display: inline-block; margin-top: 30px; padding: 15px 26px; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+  .art { aspect-ratio: 1; border-radius: 28px; background: var(--accent); position: relative; overflow: hidden; }
+  .art::before { content: ""; position: absolute; inset: 18% 22% 30% 18%; border-radius: 18px; background: var(--card); transform: rotate(-8deg); box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); }
+  .art::after { content: ""; position: absolute; left: 30%; top: 32%; width: 34%; height: 8%; border-radius: 6px; background: var(--ink); transform: rotate(-8deg); box-shadow: 0 34px 0 -6px #cfdcd4, 0 62px 0 -6px #cfdcd4; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding-bottom: 80px; }
+  .step { background: var(--card); border-radius: 18px; padding: 24px; }
+  .step b { display: block; font-size: 15px; color: var(--accent); }
+  .step h2 { margin-top: 10px; font-size: 20px; letter-spacing: -0.01em; }
+  .step p { margin-top: 6px; color: var(--muted); font-size: 15.5px; }
+  footer { padding: 28px 0 40px; font-size: 14px; color: var(--muted); border-top: 1px solid rgba(0,0,0,.08); }
+  @media (max-width: 760px) { .hero, .steps { grid-template-columns: 1fr; } .hero { padding-top: 24px; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="logo">Sample Co.</span>
+      <span class="tag">A page made outside WordPress</span>
+    </header>
+    <section class="hero">
+      <div>
+        <h1>Your HTML, live at your address.</h1>
+        <p class="lead">This is a sample page. It’s served exactly as written, outside your theme, so a page you make with Claude, ChatGPT or by hand looks the way you designed it.</p>
+        <a class="cta" href="#how">See how it works</a>
+      </div>
+      <div class="art" aria-hidden="true"></div>
+    </section>
+    <section class="steps" id="how">
+      <div class="step"><b>1</b><h2>Drop a file</h2><p>An HTML file, or a ZIP of its folder with the images and CSS.</p></div>
+      <div class="step"><b>2</b><h2>Check the address</h2><p>It comes from the page title. Change it to anything you like.</p></div>
+      <div class="step"><b>3</b><h2>Publish</h2><p>Live now, or as a draft with a private preview link.</p></div>
+    </section>
+    <footer>Change this page in the HTML tab, then make it live or delete it.</footer>
+  </div>
+</body>
+</html>

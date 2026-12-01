@@ -41,6 +41,8 @@ require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-rest.php';
 require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-abilities.php';
 require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-delivery.php';
 require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-renderer.php';
+require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-history.php';
+require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-admin-ui.php';
 require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-admin.php';
 require_once HTMLPP_PLUGIN_DIR . 'includes/class-htmlpp-plugin.php';
 

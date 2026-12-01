@@ -382,6 +382,8 @@ require_once dirname( __DIR__ ) . '/includes/class-htmlpp-renderer.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-svg.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-zip.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-uploader.php';
+require_once dirname( __DIR__ ) . '/includes/class-htmlpp-history.php';
+require_once dirname( __DIR__ ) . '/includes/class-htmlpp-admin-ui.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-admin.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-page-service.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-abilities.php';
