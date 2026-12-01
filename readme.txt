@@ -219,11 +219,12 @@ You can also `unset()` a built-in rule by its key (for example `claude-design-cf
 * New: New page. Drop an HTML file or a ZIP and the plugin reads it in your browser: the address comes from the page's title, the images and files the page uses are listed so you can add missing ones before publishing (each is stored exactly where the page looks for it), and you see the page before it goes live. If the address is taken, it says so before you publish.
 * New: All pages shows a thumbnail of every page, its address, status and who changed it last, with Live and Draft filters and search. Drop a file anywhere on it to publish a new page.
 * New: The editor puts Preview, HTML, Files, Link preview and History in tabs, with the page's status, address, slug and search settings in a sidebar. One Save saves them all. Upload a new version of a page from its editor.
-* New: History says who made each version (you, an upload, an AI assistant named after its application password, the REST API or WP-CLI) and how many lines changed, and compares any version with the current one before you restore it. Versions saved before 1.8.0 don't record who made them.
+* New: History says who made each version (you, an upload, an AI assistant named after its application password, the REST API or WP-CLI) and how many lines changed, and compares any version with the current one before you restore it, showing just the changed lines. Versions saved before 1.8.0 don't record who made them.
 * New: The Files tab shows which files the page's HTML and stylesheets use.
 * New: AI assistants has its own screen, and Settings is one page with one Save.
 * New: Try a sample page on a site with no pages yet.
 * Improved: Pages shown inside the dashboard (thumbnails and previews) leave out the site-wide head and footer code, so analytics never count your own visits.
+* Fixed: A page's files are stored in its folder even when another plugin changes where WordPress saves uploads.
 * Improved: Wording now says Claude rather than Claude Design. Claude Design exports are still cleaned up the same way, and the cleanup rules keep their names.
 * Developers: New `htmlpp_show_pro_link` filter. `HTMLPP_Admin::settings_url( 'ai' )` now points to the AI assistants screen. `HTMLPP_References::referenced()` lists the files a page uses.
 
