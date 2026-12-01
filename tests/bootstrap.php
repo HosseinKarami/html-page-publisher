@@ -368,6 +368,18 @@ function wp_tempnam( $filename = '' ) {
 	return tempnam( sys_get_temp_dir(), 'htmlpp' );
 }
 
+function wp_date( $format, $timestamp = null ) {
+	return gmdate( $format, null === $timestamp ? time() : (int) $timestamp );
+}
+
+function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
+	return 1;
+}
+
+function sanitize_textarea_field( $value ) {
+	return trim( (string) $value );
+}
+
 define( 'HTMLPP_PLUGIN_FILE', dirname( __DIR__ ) . '/html-page-publisher.php' );
 
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-plugin.php';

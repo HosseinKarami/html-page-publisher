@@ -211,4 +211,30 @@ class ReferencesTest extends TestCase {
 		$this->assertSame( 0, $result['count'] );
 		$this->assertSame( '<img src="a.png">', $result['html'] );
 	}
+
+	public function test_referenced_lists_every_file_the_page_uses() {
+		$html = '<link rel="stylesheet" href="css/site.css"><script src="./js/app.js"></script>'
+			. '<img src="img/hero.png"><img src="https://cdn.example.com/x.png"><a href="/contact">Contact</a>'
+			. '<div style="background:url(img/bg.jpg)"></div>';
+		$css  = array( 'css/site.css' => '@font-face{src:url("../fonts/a.woff2")} .x{background:url(icons/i.svg)}' );
+		$read = static function ( $path ) use ( $css ) {
+			return isset( $css[ $path ] ) ? $css[ $path ] : false;
+		};
+		$refs = HTMLPP_References::referenced( $html, array( 'css/site.css', 'img/hero.png' ), $read, array( 'extensions' => self::EXT ) );
+		sort( $refs );
+		$this->assertSame( array( 'css/icons/i.svg', 'css/site.css', 'fonts/a.woff2', 'img/bg.jpg', 'img/hero.png', 'js/app.js' ), $refs );
+	}
+
+	public function test_referenced_reads_only_stylesheets_that_exist() {
+		$read = static function () {
+			return '.x{background:url(never.png)}';
+		};
+		$refs = HTMLPP_References::referenced( '<link rel="stylesheet" href="gone.css">', array(), $read, array( 'extensions' => self::EXT ) );
+		$this->assertSame( array( 'gone.css' ), $refs );
+	}
+
+	public function test_referenced_ignores_a_page_whose_base_points_elsewhere() {
+		$refs = HTMLPP_References::referenced( '<base href="https://other.example/"><img src="a.png">', array(), null, array( 'extensions' => self::EXT ) );
+		$this->assertSame( array(), $refs );
+	}
 }
