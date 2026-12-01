@@ -810,7 +810,7 @@ class HTMLPP_Admin {
 
 	/**
 	 * Print a dark code block with a Copy button. {{AUTH}} and {{PASSWORD}}
-	 * become placeholders that the AI assistants tab fills in.
+	 * become placeholders that the AI assistants screen fills in.
 	 *
 	 * @param string $label Shown in the block's top bar, e.g. Terminal.
 	 * @param string $code  The code.

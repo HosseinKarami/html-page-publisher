@@ -138,6 +138,14 @@ function esc_url( $url ) {
 	return htmlspecialchars( (string) $url, ENT_QUOTES, 'UTF-8' );
 }
 
+function esc_html( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+}
+
+function esc_html__( $text, $domain = null ) { // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText
+	return esc_html( $text );
+}
+
 function size_format( $bytes ) {
 	return round( $bytes / MB_IN_BYTES ) . ' MB';
 }

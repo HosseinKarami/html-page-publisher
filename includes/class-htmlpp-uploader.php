@@ -921,6 +921,19 @@ class HTMLPP_Uploader {
 			return $notice;
 		}
 
+		return self::published_notice( $page );
+	}
+
+	/**
+	 * The notice after a page is published, saved as a draft or replaced.
+	 *
+	 * 'others' carries the problems apart from missing files, for the New
+	 * page screen, whose published card lists missing files itself.
+	 *
+	 * @param array $page Result of HTMLPP_Page_Service::create().
+	 * @return array Notice.
+	 */
+	private static function published_notice( array $page ) {
 		$link = self::link( 'draft' === $page['status'] ? $page['preview_url'] : $page['url'] );
 		if ( 'draft' === $page['status'] ) {
 			/* translators: %s: HTML anchor to the preview URL */
@@ -954,6 +967,8 @@ class HTMLPP_Uploader {
 			) . ' ' . implode( ' ', $page['file_errors'] );
 		}
 
+		$others = $problems;
+
 		// Files the page refers to but nobody uploaded: send the user to the
 		// edit screen, which lists them with a way to add each one.
 		$missing = self::service()->missing_files( $page['slug'] );
@@ -984,6 +999,7 @@ class HTMLPP_Uploader {
 			'raw_html' => true,
 			'slug'     => $page['slug'],
 			'missing'  => count( $missing ),
+			'others'   => $others ? esc_html( implode( ' ', $others ) ) : '',
 		);
 	}
 
@@ -1323,7 +1339,8 @@ class HTMLPP_Uploader {
 			return $data;
 		};
 
-		add_filter( 'upload_dir', $to_dir );
+		// Last, so another plugin's upload_dir filter can't send the file elsewhere.
+		add_filter( 'upload_dir', $to_dir, PHP_INT_MAX );
 		if ( '' !== $trust_ext ) {
 			add_filter( 'wp_check_filetype_and_ext', $trust, 10, 4 );
 		}
@@ -1337,7 +1354,7 @@ class HTMLPP_Uploader {
 		if ( '' !== $trust_ext ) {
 			remove_filter( 'wp_check_filetype_and_ext', $trust, 10 );
 		}
-		remove_filter( 'upload_dir', $to_dir );
+		remove_filter( 'upload_dir', $to_dir, PHP_INT_MAX );
 
 		return is_array( $result ) ? $result : array( 'error' => __( 'Upload failed.', 'html-page-publisher' ) );
 	}

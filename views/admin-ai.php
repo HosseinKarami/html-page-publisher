@@ -317,7 +317,7 @@ $htmlpp_titles    = array(
 					<div class="hp-rule"></div>
 					<div data-apps="<?php echo esc_attr( $htmlpp_desktop ); ?>">
 						<p class="hp-label"><?php esc_html_e( 'Server address', 'html-page-publisher' ); ?></p>
-						<p class="hp-endpoint"><code id="htmlpp-mcp-endpoint"><?php echo esc_html( $htmlpp_endpoint ); ?></code><?php HTMLPP_Admin::copy_button( '#htmlpp-mcp-endpoint' ); ?></p>
+						<p class="hp-endpoint"><code id="htmlpp-mcp-endpoint"><?php echo preg_replace( '#/(?!/)#', '/<wbr>', esc_html( $htmlpp_endpoint ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped, then given line-break points after each slash. ?></code><?php HTMLPP_Admin::copy_button( '#htmlpp-mcp-endpoint' ); ?></p>
 						<?php if ( $htmlpp_is_local && 0 === strpos( $htmlpp_endpoint, 'https://' ) ) : ?>
 							<p class="hp-help"><?php esc_html_e( 'If the app can’t connect to this local site because of its HTTPS certificate, use the site’s http:// address in the setup text instead.', 'html-page-publisher' ); ?></p>
 						<?php endif; ?>

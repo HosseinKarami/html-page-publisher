@@ -429,17 +429,24 @@ class HTMLPP_History {
 		if ( false === $old || false === $new || strlen( $old ) > self::DIFF_MAX_BYTES || strlen( $new ) > self::DIFF_MAX_BYTES ) {
 			return '';
 		}
-		if ( ! function_exists( 'wp_text_diff' ) ) {
-			require_once ABSPATH . WPINC . '/pluggable.php';
+		if ( ! class_exists( 'WP_Text_Diff_Renderer_Table', false ) ) {
+			require_once ABSPATH . WPINC . '/wp-diff.php';
 		}
-		return (string) wp_text_diff(
-			$old,
-			$new,
-			array(
-				'title_left'  => esc_html( $left ),
-				'title_right' => esc_html__( 'Current version', 'html-page-publisher' ),
-			)
-		);
+		require_once __DIR__ . '/class-htmlpp-diff-renderer.php';
+
+		// The same steps as wp_text_diff(), with a renderer that hides unchanged lines.
+		$older                 = explode( "\n", normalize_whitespace( $old ) );
+		$newer                 = explode( "\n", normalize_whitespace( $new ) );
+		$renderer              = new HTMLPP_Diff_Renderer();
+		$renderer->total_lines = count( $newer );
+		$rows                  = $renderer->render( new Text_Diff( $older, $newer ) );
+		if ( '' === $rows ) {
+			return '';
+		}
+		return "<table class='diff is-split-view'>\n<thead><tr class='diff-sub-title'>\n"
+			. "\t<th>" . esc_html( $left ) . "</th>\n"
+			. "\t<th>" . esc_html__( 'Current version', 'html-page-publisher' ) . "</th>\n"
+			. "</tr></thead>\n<tbody>\n" . $rows . "\n</tbody>\n</table>";
 	}
 
 	/**

@@ -70,10 +70,176 @@ body.htmlpp-active #screen-meta-links {
 	display: none;
 }
 
+/* WordPress's Help panel, moved under the plugin header by admin.js. */
 body.htmlpp-active #screen-meta {
-	margin: 0 0 0 -20px;
-	border-width: 0 0 1px;
+	margin: 0;
+	background: var(--hp-white);
+	border: 0;
+	border-bottom: 1px solid var(--hp-ink-200);
 	box-shadow: none;
+	font-family: var(--hp-font);
+}
+
+body.htmlpp-active #contextual-help-wrap {
+	margin: 0;
+	padding: 24px 40px 28px;
+	overflow: visible;
+}
+
+body.htmlpp-active #contextual-help-back {
+	display: none;
+}
+
+body.htmlpp-active #contextual-help-columns {
+	position: static;
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr) 220px;
+	grid-template-areas: "tabs content side";
+	gap: 36px;
+	max-width: 1400px;
+}
+
+body.htmlpp-active .contextual-help-tabs {
+	grid-area: tabs;
+	float: none;
+	width: auto;
+	margin: 0;
+}
+
+body.htmlpp-active .contextual-help-tabs ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+body.htmlpp-active .contextual-help-tabs li {
+	margin: 0 0 2px;
+	padding: 0;
+	background: none;
+	border: 0;
+}
+
+body.htmlpp-active .contextual-help-tabs a {
+	display: block;
+	padding: 9px 12px;
+	font: 500 14px/1.3 var(--hp-font);
+	color: var(--hp-ink-600);
+	text-decoration: none;
+	background: none;
+	border: 0;
+	border-radius: 8px;
+	box-shadow: none;
+}
+
+body.htmlpp-active .contextual-help-tabs a:hover {
+	color: var(--hp-ink-950);
+	background: var(--hp-ink-50);
+}
+
+body.htmlpp-active .contextual-help-tabs .active {
+	margin: 0 0 2px;
+	background: none;
+	border: 0;
+	box-shadow: none;
+}
+
+body.htmlpp-active .contextual-help-tabs .active a {
+	font-weight: 600;
+	color: var(--hp-ink-950);
+	background: var(--hp-ink-100);
+}
+
+body.htmlpp-active .contextual-help-tabs a:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 2px var(--hp-blue-500);
+}
+
+body.htmlpp-active .contextual-help-tabs-wrap {
+	grid-area: content;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+}
+
+body.htmlpp-active .help-tab-content {
+	max-width: 760px;
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+	line-height: 1.6;
+	color: var(--hp-ink-700);
+}
+
+body.htmlpp-active .help-tab-content p {
+	margin: 0 0 12px;
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+body.htmlpp-active .help-tab-content strong {
+	font-weight: 600;
+	color: var(--hp-ink-950);
+}
+
+body.htmlpp-active .help-tab-content ul,
+body.htmlpp-active .help-tab-content ol {
+	margin: 0 0 14px 20px;
+	list-style: disc;
+}
+
+body.htmlpp-active .help-tab-content ol {
+	list-style: decimal;
+}
+
+body.htmlpp-active .help-tab-content li {
+	margin: 0 0 6px;
+	padding-left: 2px;
+	list-style: inherit;
+}
+
+body.htmlpp-active .help-tab-content code {
+	padding: 2px 6px;
+	font: 400 12.5px/1.5 var(--hp-mono);
+	color: var(--hp-ink-800);
+	background: var(--hp-ink-50);
+	border-radius: 6px;
+}
+
+body.htmlpp-active .help-tab-content a,
+body.htmlpp-active .contextual-help-sidebar a {
+	color: var(--hp-blue-600);
+}
+
+body.htmlpp-active .contextual-help-sidebar {
+	grid-area: side;
+	float: none;
+	width: auto;
+	margin: 0;
+	padding: 0 0 0 24px;
+	font-size: 13.5px;
+	line-height: 1.5;
+	color: var(--hp-ink-600);
+	border-left: 1px solid var(--hp-ink-100);
+}
+
+body.htmlpp-active .contextual-help-sidebar p {
+	margin: 0 0 10px;
+	font-size: 13.5px;
+}
+
+body.htmlpp-active .contextual-help-sidebar strong {
+	font-weight: 600;
+	color: var(--hp-ink-950);
+}
+
+body.htmlpp-active .contextual-help-sidebar a {
+	font-weight: 600;
+	text-decoration: none;
+}
+
+body.htmlpp-active .contextual-help-sidebar a:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 
 /* ------------------------------------------------------------- base */
@@ -1126,7 +1292,15 @@ body.htmlpp-active #screen-meta {
 	flex: 0 1 auto;
 	width: 6ch;
 	min-width: 4ch;
-	field-sizing: content;
+}
+
+/* An explicit width beats field-sizing, so the 6ch above is only a fallback. */
+@supports (field-sizing: content) {
+	.hp .hp-input--affix input:not(:last-child) {
+		width: auto;
+		min-width: 1ch;
+		field-sizing: content;
+	}
 }
 
 .hp .hp-input--affix input:focus {
@@ -2864,6 +3038,20 @@ tr:hover .hp-thumb__fold {
 	color: var(--hp-ink-500);
 }
 
+.hp-compare table.diff .htmlpp-diff-gap td {
+	padding: 6px 14px;
+	font: 500 12px/1.4 var(--hp-font);
+	color: var(--hp-ink-500);
+	white-space: normal;
+	background: var(--hp-ink-50);
+	border-top: 1px solid var(--hp-ink-100);
+	border-bottom: 1px solid var(--hp-ink-100);
+}
+
+.hp-compare table.diff tbody tr:first-child.htmlpp-diff-gap td {
+	border-top: 0;
+}
+
 .hp-compare__empty {
 	padding: 16px;
 	color: var(--hp-ink-500);
@@ -3391,7 +3579,7 @@ tr:hover .hp-thumb__fold {
 	padding: 0;
 	font: 400 12px/1.5 var(--hp-mono);
 	color: var(--hp-ink-700);
-	word-break: break-all;
+	overflow-wrap: anywhere;
 	background: none;
 }
 
@@ -3592,8 +3780,20 @@ tr:hover .hp-thumb__fold {
 		margin-left: -10px;
 	}
 
-	body.htmlpp-active #screen-meta {
-		margin-left: -10px;
+	body.htmlpp-active #contextual-help-wrap {
+		padding: 20px 16px 24px;
+	}
+
+	body.htmlpp-active #contextual-help-columns {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "tabs" "content" "side";
+		gap: 20px;
+	}
+
+	body.htmlpp-active .contextual-help-sidebar {
+		padding: 16px 0 0;
+		border-top: 1px solid var(--hp-ink-100);
+		border-left: 0;
 	}
 
 	.hp-header {

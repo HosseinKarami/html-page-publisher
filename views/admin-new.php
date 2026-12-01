@@ -30,9 +30,18 @@ $htmlpp_prefix = $address[0];
 		<?php HTMLPP_Admin::print_notices(); ?>
 		<div class="wp-header-end"></div>
 		<?php
-		// After publishing, the card below says it all; only problems need a notice.
-		if ( ! $page || ( $notice && 'success' !== $notice['type'] ) ) {
+		if ( ! $page ) {
 			HTMLPP_Admin_UI::print_flash( $notice );
+		} elseif ( $notice && ! empty( $notice['others'] ) ) {
+			// After publishing, the card says the page is live and lists any
+			// missing files; a notice is only for other problems.
+			HTMLPP_Admin_UI::print_flash(
+				array(
+					'type'     => 'error' === $notice['type'] ? 'error' : 'info',
+					'message'  => $notice['others'],
+					'raw_html' => true,
+				)
+			);
 		}
 		?>
 
