@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       HTML Page Publisher – Publish AI Landing Pages from Claude Design & ChatGPT
+ * Plugin Name:       HTML Page Publisher – Publish AI Landing Pages from Claude & ChatGPT
  * Plugin URI:        https://github.com/HosseinKarami/html-page-publisher
- * Description:       Publish standalone HTML files — Claude Design exports or any static HTML — as landing pages at a clean URL. Edit in place, keep version history, and let AI assistants publish for you.
- * Version:           1.7.0
+ * Description:       Publish HTML pages made with Claude, ChatGPT or by hand at a clean URL on your site. Preview before it goes live, see who changed what, and let AI assistants publish for you.
+ * Version:           1.8.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
  * Author:            Hossein Karami
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HTMLPP_VERSION', '1.7.0' );
+define( 'HTMLPP_VERSION', '1.8.0' );
 define( 'HTMLPP_PLUGIN_FILE', __FILE__ );
 define( 'HTMLPP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'HTMLPP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

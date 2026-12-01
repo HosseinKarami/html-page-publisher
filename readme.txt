@@ -1,27 +1,30 @@
-=== HTML Page Publisher – Publish AI Landing Pages from Claude Design & ChatGPT ===
+=== HTML Page Publisher – Publish AI Landing Pages from Claude & ChatGPT ===
 Contributors: hosseinkarami
 Donate link: https://buymeacoffee.com/hosseinkarami?utm_source=wordpress.org&utm_medium=plugin-page&utm_campaign=donate&utm_content=readme-donate
-Tags: landing page, claude design, ai, mcp, static html
+Tags: landing page, claude, claude design, ai, mcp
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Publish standalone HTML pages, such as Claude Design exports, at a clean URL on your site. Or let Claude or ChatGPT publish them for you.
+Publish HTML pages made with Claude or ChatGPT at a clean URL on your site, or let your AI assistant publish them for you.
 
 == Description ==
 
-HTML Page Publisher lets you drop a standalone HTML file into WordPress and have it served as a landing page at a clean URL such as `https://example.com/pages/your-slug/`. No theme changes, no FTP, no page builder.
+HTML Page Publisher lets you drop a standalone HTML file into WordPress and have it served as a landing page at a clean address such as `https://example.com/pages/spring-sale/`. No theme changes, no FTP, no page builder: the page is served exactly as designed.
 
-It is built for the "I made this page with an AI tool, now how do I get it onto my site?" moment. It includes purpose-built cleanup for **Claude Design** exports, and works with any self-contained HTML page — from ChatGPT, Gemini, or written by hand. (Tools that export React or Vite projects, such as v0 and Bolt, first need to be built or exported to static HTML.)
+It is built for the "I made this page with an AI tool, now how do I get it onto my site?" moment. Pages made with Claude (including Claude Design exports, which are cleaned up automatically) and ChatGPT work as they are, and so does any self-contained HTML page from Gemini or written by hand. (Tools that export React or Vite projects, such as v0 and Bolt, first need to be built or exported to static HTML.)
+
+Drop the file on **New page**: the plugin reads it, takes the address from the page's title, lists the images and files the page uses so you can add any that are missing, and shows you the page before it goes live.
 
 Your AI assistant can also do the publishing. On WordPress 6.9 or later, with an MCP plugin such as the official MCP Adapter, ask Claude or ChatGPT to "publish this page on my site at /spring-promo/" and it does, then changes the headline when you ask, and can undo its changes from the page's history.
 
 **Key features**
 
-* **Upload and publish**: one HTML file plus its images — or a whole ZIP bundle (index.html + css/js/images/fonts) — and you get a public URL
+* **Publish in one screen**: drop an HTML file or a ZIP of its folder, check the address (it comes from the page title) and see the page before it goes live. Files the page uses that weren't included are listed, and you can add each one before publishing
+* **See who changed what**: every version of a page says who made it (you, an upload, an AI assistant such as Claude Code, the REST API or WP-CLI) and how many lines changed, with a side-by-side compare before you restore
 * **AI assistants can publish for you** (WordPress 6.9+): through an MCP plugin, Claude, ChatGPT, Cursor and other assistants can publish, edit and unpublish pages, add images, and restore earlier versions. They are never offered a way to delete anything
 * **Drafts and previews**: save a page as a draft, share a preview link that works without logging in, publish when ready
 * **Custom paths and front page**: serve a page at `/promo/` instead of `/pages/promo/`, or make it the site's front page
@@ -31,11 +34,11 @@ Your AI assistant can also do the publishing. On WordPress 6.9 or later, with an
 * **Missing-files check**: after you upload or edit a page, see which images, stylesheets, scripts and other files it refers to that were never uploaded, and upload each one exactly where the page looks for it
 * **Rename and duplicate**: change a slug (the old URL redirects) or copy a page as a new draft
 * **REST API and WP-CLI**: publish from scripts, CI, or an AI agent — `POST /wp-json/htmlpp/v1/pages` with an application password, or `wp htmlpp publish`. A Claude Code skill is included in the [GitHub repository](https://github.com/HosseinKarami/html-page-publisher).
-* **Built-in HTML editor**: edit a published page in the dashboard with the native WordPress code editor (syntax highlighting)
-* **Version history**: every save keeps the previous version; restore any earlier version with one click (restoring is itself undoable)
+* **One editor for everything**: preview the page, edit its HTML with the WordPress code editor, manage its files, set its link preview and browse its history in tabs, with its status, address and search settings beside them, and one Save
+* **Version history**: every change keeps the previous version; restore any earlier version with one click (restoring is itself undoable). Upload a new version of a page without leaving it
 * **File management**: add, replace, or delete a page's images, CSS, JS, fonts and other files in place — Replace keeps the original filename so existing references keep working
 * **Safe SVG support**: SVG images are sanitized on upload and served in a sandbox, so logos and icons work without the security risk that makes WordPress block SVG by default
-* **Clean Claude Design exports**: strips the export-time runtime wrappers Claude Design adds so the published page is pure static HTML; add rules for other tools with the `htmlpp_sanitizer_rules` filter
+* **Clean Claude exports**: strips the runtime markup Claude Design adds to its exports, so the published page is pure static HTML; add rules for other tools with the `htmlpp_sanitizer_rules` filter
 * **Configurable URL prefix**: default `/pages/your-slug/`, change to anything you like (e.g. `/resources/`, `/guides/`)
 * **Optional subdomain routing**: point `sales.example.com` at your site and pages appear at `sales.example.com/your-slug/`
 * **Works on subdirectory installs** (e.g. `example.com/blog/pages/your-slug/`)
@@ -46,7 +49,7 @@ Your AI assistant can also do the publishing. On WordPress 6.9 or later, with an
 
 **Use cases**
 
-* Publishing landing pages generated with Claude Design
+* Publishing landing pages made with Claude, including Claude Design
 * Publishing any AI-generated or hand-written static HTML page
 * Sales collateral (rate cards, one-pagers, proposals)
 * Campaign landing pages and microsites
@@ -58,8 +61,8 @@ HTML Page Publisher is an independent project. It is not affiliated with, endors
 
 1. Upload the `html-page-publisher` folder to `/wp-content/plugins/` (or install from Plugins → Add New).
 2. Activate the plugin from the Plugins screen.
-3. Go to **HTML Pages** in the admin sidebar to upload your first page.
-4. (Optional) Visit **HTML Pages → Settings** to change the URL prefix, configure a subdomain, or check storage protection.
+3. Go to **HTML Pages** in the admin sidebar and drop your first page on the screen, or open **New page**. Not ready yet? Try the sample page.
+4. (Optional) Open **HTML Pages → AI assistants** to let Claude or ChatGPT publish for you, or **HTML Pages → Settings** to change the address prefix, add a subdomain or add code to every page.
 
 == Frequently Asked Questions ==
 
@@ -69,15 +72,15 @@ Yes. Zip the exported folder — `index.html` at the top level (or inside a sing
 
 = How do drafts and previews work? =
 
-Tick **Save as draft** when uploading a new page, or switch a page to **Draft** in its Page Settings. Drafts return a 404 to visitors and search engines; administrators can view them, and the **Preview** button gives you a link with a secret token you can share with anyone (use **Reset preview link** to revoke it). Publish from Page Settings when you are happy.
+Choose **Draft** under **Publish as** when publishing a new page, or switch a page's **Status** to Draft in its editor. Drafts return a 404 to visitors and search engines; administrators can view them, and the editor gives you a preview link with a secret token you can share with anyone (**Make a new preview link** revokes the old one). Switch the status to Live when you are happy.
 
 = Can I serve a page at the site root or a custom path? =
 
-Yes. In a page's settings, set **Custom path** to `promo` to serve it at `https://example.com/promo/`, or to `/` to make it the front page. If you later change the path, the old one redirects to the page. Paths that belong to existing WordPress pages or posts, core routes, category/tag/author bases and post-type archives are refused; other rewrite rules (e.g. from other plugins) are not checked, so choose a path you know is free. The front page keeps working for WordPress's own query-string routes (search, previews, REST, feeds).
+Yes. In the page's editor, under **Address**, choose **At its own path** and enter `promo` to serve it at `https://example.com/promo/`, or choose **As the front page**. If you later change the path, the old one redirects to the page. Paths that belong to existing WordPress pages or posts, core routes, category/tag/author bases and post-type archives are refused; other rewrite rules (e.g. from other plugins) are not checked, so choose a path you know is free. The front page keeps working for WordPress's own query-string routes (search, previews, REST, feeds).
 
 = How do I add Google Analytics, GTM or a pixel to every page? =
 
-**HTML Pages → Settings → Global snippets**. Paste the tags into the head or footer snippet; they are inserted into every published page when it is served (so re-uploading a page never loses them). Pages can opt out individually.
+**HTML Pages → Settings → Code on every page**. Paste the tags into the head or footer code; they are inserted into every published page when it is served (so re-uploading a page never loses them). Pages can opt out individually.
 
 = Do forms on my pages work? =
 
@@ -91,14 +94,14 @@ Published pages that are not marked noindex are listed at `/wp-sitemap-htmlpp-1.
 
 Yes, on WordPress 6.9 or later:
 
-1. Open **HTML Pages → Settings → AI assistants** and pick your app: Claude Code, Claude Desktop, Cursor, Claude on the web, or ChatGPT.
+1. Open **HTML Pages → AI assistants** and pick your app: Claude Code, Claude Desktop, Cursor, Claude on the web, or ChatGPT.
 2. Follow the steps it shows. For desktop and coding apps it installs the official [MCP Adapter](https://wordpress.org/plugins/mcp-adapter/), creates an application password and gives you the exact command or config to paste. Claude on the web and ChatGPT need a site on the internet and an MCP plugin with sign-in, such as Easy MCP AI or WPVibe.
 3. Ask your assistant, for example: "Publish this landing page on my WordPress site at /spring-promo/, as a draft first."
 
 
-The assistant can list your pages, read a page's HTML, publish new pages (as drafts with a preview link if you ask), change part of a page or replace it, publish or unpublish it, set a custom path or noindex, rename or duplicate it, add images and other files, and restore an earlier version. It can't delete pages or files, and every change to a page's HTML keeps the previous version in its history.
+The assistant can list your pages, read a page's HTML, publish new pages (as drafts with a preview link if you ask), change part of a page or replace it, publish or unpublish it, set a custom path or noindex, rename or duplicate it, add images and other files, and restore an earlier version. It can't delete pages or files, and every change to a page's HTML keeps the previous version in its history, which shows which assistant made it.
 
-These tools are WordPress abilities named `html-page-publisher/…`. To turn them off, use the switch at the bottom of the AI assistants tab, or `add_filter( 'htmlpp_register_abilities', '__return_false' );`. To keep one away from assistants while PHP code can still use it, return false from the `htmlpp_abilities_public` filter for its name.
+These tools are WordPress abilities named `html-page-publisher/…`. To turn them off, use the **Offer page tools** switch on the AI assistants screen, or `add_filter( 'htmlpp_register_abilities', '__return_false' );`. To keep one away from assistants while PHP code can still use it, return false from the `htmlpp_abilities_public` filter for its name.
 
 = Can I publish from a script, CI, or Claude Code? =
 
@@ -112,7 +115,15 @@ With shell access, `wp htmlpp publish spring-promo ./site.zip --overwrite` does 
 
 = Which AI tools does it work with? =
 
-Any tool that gives you a single, self-contained HTML file. Claude Design's "Export as standalone HTML" is supported directly, including automatic removal of the runtime wrappers it injects. Pages from ChatGPT, Gemini, or written by hand work as-is. Tools such as v0 and Bolt export React/Vite projects rather than static HTML, so you need to build or export those to plain HTML first.
+Any tool that gives you a self-contained HTML file, or a ZIP of a page's folder. Pages made with Claude work directly: download the page, design or artifact as HTML (or a Claude Design project as a ZIP), and the runtime markup Claude Design adds to its exports is removed automatically. Pages from ChatGPT, Gemini, or written by hand work as-is. Tools such as v0 and Bolt export React/Vite projects rather than static HTML, so you need to build or export those to plain HTML first.
+
+= Can I see who changed a page? =
+
+Yes. A page's **History** tab lists every version, newest first. Each one says what happened (first published, edited in the HTML tab, uploaded a new version, changed by an AI assistant, restored), who did it, when, and how many lines changed. **Compare** shows any earlier version side by side with the current one before you restore it. An assistant is named after the application password it signs in with, so one set up on the AI assistants screen shows as "Claude Code" or "ChatGPT". The plugin keeps the last 10 versions (the `htmlpp_max_backups` filter changes that); versions saved before 1.8.0 don't record who made them.
+
+= Can I try it without a page of my own? =
+
+Yes. On a site with no pages yet, **HTML Pages** offers a sample page. It's saved as a draft, so you can open it, change it, and delete it.
 
 = Where are uploaded pages stored? =
 
@@ -120,7 +131,7 @@ In `wp-content/uploads/html-page-publisher/<slug>/`. Each page has its own direc
 
 = Does it work on WordPress.com? =
 
-Yes, on plans that allow plugins. WordPress.com, like some other hosts, answers requests for CSS, JavaScript, image, font and PDF files in its web server, so they never reach WordPress, and a page's own files would show as missing (an unstyled page, or a blank or black screen). The plugin checks for this and, on those hosts, has pages load their files straight from the uploads folder. Nothing in your HTML is changed. You can see the result, or choose yourself, under **HTML Pages → Settings → General → Page files**. Apple Keynote HTML exports work too.
+Yes, on plans that allow plugins. WordPress.com, like some other hosts, answers requests for CSS, JavaScript, image, font and PDF files in its web server, so they never reach WordPress, and a page's own files would show as missing (an unstyled page, or a blank or black screen). The plugin checks for this and, on those hosts, has pages load their files straight from the uploads folder. Nothing in your HTML is changed. You can see the result, or choose yourself, under **HTML Pages → Settings → Page files**. Apple Keynote HTML exports work too.
 
 = I use nginx. Is my storage folder protected? =
 
@@ -128,19 +139,19 @@ nginx ignores `.htaccess`. Pages still work at their public URL, but the raw fil
 
 = How do I edit a page or change its files after publishing? =
 
-Open **HTML Pages**, click **Edit** on a page. You get the native WordPress code editor for the HTML, a Version History panel to restore earlier saves, and a Files &amp; Assets panel to add, replace, or delete the page's images, CSS, JS, fonts and other files without re-uploading the HTML. Use **Replace** (rather than uploading a new file) to swap a file while keeping the same name, so existing references in your HTML keep working.
+Open **HTML Pages** and click a page. Its editor has tabs: **Preview**, **HTML** (the WordPress code editor), **Files** (add, replace or delete the page's images, CSS, JS, fonts and other files, and see which ones the HTML uses), **Link preview** and **History**. Its status, address, slug and search settings sit beside them, and one **Save** saves everything. Use a file's replace button (rather than adding a new file) to swap it while keeping the same name, so existing references in your HTML keep working. **Upload new version** replaces the whole page and keeps the current one in History.
 
 = My page shows broken images or no styles. What's wrong? =
 
-Usually the page refers to files that weren't uploaded with it, or that were uploaded to a different folder. After you upload or edit a page, its edit screen lists every image, stylesheet, script, font or linked file the page uses that isn't in its folder. Click **Upload** next to a file and it is stored exactly where the page looks for it, so you don't have to change the HTML. If you already uploaded the file to `assets/` while the page asks for `images/hero.png`, the list says so, and one click points the page at the file you have. AI assistants get the same list when they publish or change a page.
+Usually the page refers to files that weren't uploaded with it, or that were uploaded to a different folder. **New page** lists the files a page uses before you publish it, so you can add the missing ones there. Afterwards, the page's **Files** tab lists every image, stylesheet, script, font or linked file it uses that isn't in its folder. Add a file there and it is stored exactly where the page looks for it, so you don't have to change the HTML. If you already uploaded the file to `assets/` while the page asks for `images/hero.png`, the list says so, and one click points the page at the file you have. AI assistants get the same list when they publish or change a page.
 
 = How do I control how my link looks when it's shared? =
 
-Open the page's edit screen and fill in **Link Preview & Search**: a title, a description and a preview image (pick one of the page's images; 1200 × 630 pixels works best). These are used in search results and when the link is shared on LinkedIn, Slack, WhatsApp, Facebook and other apps, and a filled-in field wins over the page's own tag. Your HTML file isn't changed. If you leave the fields empty, the page keeps its own tags, and any preview tags it lacks are filled in from its own title and description. Apps that have already shown your link may keep the old preview for a while.
+Open the page's **Link preview** tab and fill in a title, a description and a preview image (pick one of the page's images; 1200 × 630 pixels works best). These are used in search results and when the link is shared on LinkedIn, Slack, WhatsApp, Facebook and other apps, and a filled-in field wins over the page's own tag. Your HTML file isn't changed. If you leave the fields empty, the page keeps its own tags, and any preview tags it lacks are filled in from its own title and description. Apps that have already shown your link may keep the old preview for a while.
 
 = What happens if I upload a slug that already exists? =
 
-The upload is refused with a message explaining why, unless you tick **Replace the existing page**. With the box ticked the new HTML replaces the live page and the previous version is saved to the page's version history. Automated workflows can allow overwrites with the `htmlpp_allow_overwrite` filter.
+**New page** tells you the address is taken before you publish, and publishing is refused unless you tick **Replace it**. Then the new HTML replaces the live page and the previous version is saved to its history. To replace a page on purpose, use **Upload new version** in its editor. Automated workflows can allow overwrites with the `htmlpp_allow_overwrite` filter.
 
 = Can I lock down editing? =
 
@@ -153,7 +164,7 @@ Two steps:
 1. **DNS**: Add an A or CNAME record pointing your subdomain (e.g. `sales.yourdomain.com`) at the same server as your WordPress site.
 2. **Web server**: Configure your hosting to serve that subdomain from the same WordPress install. On shared hosting with cPanel this is typically an "addon domain" or "subdomain" option. On managed hosts, you may need to request it from support.
 
-Then enter the hostname in **HTML Pages → Settings → Subdomain**. Pages will be served at `https://sales.yourdomain.com/your-slug/` in addition to the regular prefix URL.
+Then enter the hostname in **HTML Pages → Settings → Page addresses → Subdomain**. Pages will be served at `https://sales.yourdomain.com/your-slug/` in addition to the regular prefix URL.
 
 = Can I use SVG files? Are they safe? =
 
@@ -190,16 +201,31 @@ You can also `unset()` a built-in rule by its key (for example `claude-design-cf
 
 == Screenshots ==
 
-1. Your pages in one place: upload an HTML file or ZIP bundle, see each page's status and URL, and whether an AI assistant is connected.
-2. Connect Claude Code, Claude Desktop, Cursor, Claude or ChatGPT: pick your app and follow the steps. It creates the password and fills in the setup for you.
-3. Edit a page's HTML in the dashboard with the WordPress code editor. Every save keeps the previous version.
-4. Files &amp; Assets: every file of a page (images, CSS, JS, fonts) with replace and delete in place.
-5. Page settings: draft or published, custom path or front page, noindex, rename and duplicate.
-6. Settings: page URLs and an optional subdomain, tracking code and SEO, and AI assistants, each on its own tab.
-7. Missing files: the files a page uses that were never uploaded, with a one-click upload to the right place, or a fix that points the page at a file you already have.
-8. Link Preview & Search: the title, description and image a page shows in search results and when its link is shared, with a live preview.
+1. All pages: every page with a thumbnail, its address, its status and who changed it last, including AI assistants. Drop a file anywhere to publish a new page.
+2. New page: drop an HTML file or a ZIP, check the address and the files the page uses, and see it before it goes live.
+3. Published: the page is live at its address, with what to do next.
+4. The editor: preview the page, with its status, address and search settings beside it.
+5. Edit the HTML with the WordPress code editor. One Save for everything, and the previous version is always kept.
+6. Files: every file of the page, which ones its HTML uses, and the ones it's missing.
+7. Link preview: the title, description and image for search results and shared links, with live previews.
+8. History: who made each version (you, an upload or an AI assistant), how many lines changed, and a side-by-side compare.
+9. AI assistants: connect Claude Code, Claude Desktop, Claude, ChatGPT or Cursor in a few steps.
+10. Settings: page addresses, how page files load, code on every page, and search engines.
 
 == Changelog ==
+
+= 1.8.0 =
+* New: A redesigned dashboard in the plugin's new look, built around your pages.
+* New: New page. Drop an HTML file or a ZIP and the plugin reads it in your browser: the address comes from the page's title, the images and files the page uses are listed so you can add missing ones before publishing (each is stored exactly where the page looks for it), and you see the page before it goes live. If the address is taken, it says so before you publish.
+* New: All pages shows a thumbnail of every page, its address, status and who changed it last, with Live and Draft filters and search. Drop a file anywhere on it to publish a new page.
+* New: The editor puts Preview, HTML, Files, Link preview and History in tabs, with the page's status, address, slug and search settings in a sidebar. One Save saves them all. Upload a new version of a page from its editor.
+* New: History says who made each version (you, an upload, an AI assistant named after its application password, the REST API or WP-CLI) and how many lines changed, and compares any version with the current one before you restore it. Versions saved before 1.8.0 don't record who made them.
+* New: The Files tab shows which files the page's HTML and stylesheets use.
+* New: AI assistants has its own screen, and Settings is one page with one Save.
+* New: Try a sample page on a site with no pages yet.
+* Improved: Pages shown inside the dashboard (thumbnails and previews) leave out the site-wide head and footer code, so analytics never count your own visits.
+* Improved: Wording now says Claude rather than Claude Design. Claude Design exports are still cleaned up the same way, and the cleanup rules keep their names.
+* Developers: New `htmlpp_show_pro_link` filter. `HTMLPP_Admin::settings_url( 'ai' )` now points to the AI assistants screen. `HTMLPP_References::referenced()` lists the files a page uses.
 
 = 1.7.0 =
 * New: Missing-files check. After you upload or edit a page, its edit screen lists the images, stylesheets, scripts, fonts and linked files the page refers to that aren't in its folder, including those referenced from its stylesheets. Upload each one with one click and it is stored exactly where the page looks for it, so the HTML needs no change. When the file is already there under another folder or name (for example `assets/hero.png` while the page asks for `images/hero.png`), one click points the page at it, and the previous version is kept in its history.
@@ -315,6 +341,9 @@ You can also `unset()` a built-in rule by its key (for example `claude-design-cf
 * Optional subdomain routing.
 
 == Upgrade Notice ==
+
+= 1.8.0 =
+A redesigned dashboard: publish from one screen with a preview and a missing-files check, edit in tabs with one Save, and see who changed each version, including AI assistants.
 
 = 1.7.0 =
 Lists the files a page uses that were never uploaded, with a one-click fix, and lets you set how each page looks in search results and when its link is shared. Also fixes unstyled or blank pages on WordPress.com and similar hosts.
