@@ -918,6 +918,20 @@ class HTMLPP_Renderer {
 	 * @return string
 	 */
 	public static function decorate_page( $html, $slug, array $meta, array $settings, $preview = false, $base_url = '', array $delivery = array() ) {
+		/**
+		 * Filter a page's own HTML before the plugin adds anything to it (link
+		 * preview tags, site-wide code, canonical link). Add-ons can serve a
+		 * different version of the page here, for example in an A/B test.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param string $html    The page's HTML as stored.
+		 * @param string $slug    Page slug.
+		 * @param array  $meta    Page metadata.
+		 * @param bool   $preview Whether this is a draft preview or a dashboard frame.
+		 */
+		$html = (string) apply_filters( 'htmlpp_page_source', $html, $slug, $meta, $preview );
+
 		// First, so its <base> leads the head and the no-trailing-slash base
 		// below sees it and stays out.
 		if ( ! empty( $delivery['files'] ) ) {

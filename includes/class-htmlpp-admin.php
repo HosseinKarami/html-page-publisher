@@ -151,7 +151,35 @@ class HTMLPP_Admin {
 	 * @return string[]
 	 */
 	public static function editor_tabs() {
-		return array( 'preview', 'html', 'files', 'link', 'history' );
+		return array_keys( self::editor_tab_labels() );
+	}
+
+	/**
+	 * The editor's tabs, key => label.
+	 *
+	 * @param string $slug Page slug, when known.
+	 * @return array
+	 */
+	public static function editor_tab_labels( $slug = '' ) {
+		$tabs = array(
+			'preview' => __( 'Preview', 'html-page-publisher' ),
+			'html'    => __( 'HTML', 'html-page-publisher' ),
+			'files'   => __( 'Files', 'html-page-publisher' ),
+			'link'    => __( 'Link preview', 'html-page-publisher' ),
+			'history' => __( 'History', 'html-page-publisher' ),
+		);
+		/**
+		 * Filter the page editor's tabs. Draw an added tab's panel on
+		 * htmlpp_editor_panels as <section class="hp-panel" data-hp-panel="key">.
+		 * Add the same keys whatever the slug, so links to them stay valid.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param array  $tabs Key => label.
+		 * @param string $slug Page slug ('' when only the keys are needed).
+		 */
+		$tabs = (array) apply_filters( 'htmlpp_editor_tabs', $tabs, (string) $slug );
+		return array_map( 'strval', $tabs );
 	}
 
 	/**
@@ -1205,6 +1233,18 @@ class HTMLPP_Admin {
 				'ai'       => $change ? $change['ai'] : false,
 				'image'    => '' !== $meta['seo_image'] ? HTMLPP_Renderer::seo_image_url( $page['slug'], $meta['seo_image'] ) : '',
 				'frame'    => $public ? $page['url'] : HTMLPP_Meta::preview_url( $page['slug'] ),
+				'meta'     => $meta,
+				/**
+				 * Filter extra filter keys a page matches in the pages list
+				 * (see htmlpp_list_filters), such as "testing".
+				 *
+				 * @since 1.8.0
+				 *
+				 * @param string[] $tags Keys.
+				 * @param string   $slug Page slug.
+				 * @param array    $meta Page metadata.
+				 */
+				'tags'     => array_map( 'sanitize_key', (array) apply_filters( 'htmlpp_list_row_tags', array(), $page['slug'], $meta ) ),
 			);
 		}
 		return $rows;

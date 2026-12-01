@@ -313,6 +313,29 @@ class HTMLPP_Admin_UI {
 	}
 
 	/**
+	 * A page's status badge. Add-ons can show their own state here
+	 * (scheduled, private, under test).
+	 *
+	 * @param string $slug      Page slug.
+	 * @param array  $meta      Page metadata.
+	 * @param bool   $is_public Whether visitors can see it.
+	 * @return string
+	 */
+	public static function status_badge( $slug, array $meta, $is_public ) {
+		/**
+		 * Filter a page's status badge in the pages list and the editor.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param string $html   Badge markup.
+		 * @param string $slug   Page slug.
+		 * @param array  $meta   Page metadata.
+		 * @param bool   $public Whether visitors can see it.
+		 */
+		return (string) apply_filters( 'htmlpp_status_badge', self::badge( $is_public ? 'live' : 'draft' ), $slug, $meta, $is_public );
+	}
+
+	/**
 	 * An address with the part after the last slash in focus.
 	 *
 	 * @param string $url       Absolute URL.

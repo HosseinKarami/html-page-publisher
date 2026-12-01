@@ -512,7 +512,8 @@
 			var q = search ? search.value.trim().toLowerCase() : '';
 			var shown = 0;
 			rows.forEach( function ( row ) {
-				var okStatus = 'all' === filter || row.getAttribute( 'data-status' ) === filter;
+				var okStatus = 'all' === filter || row.getAttribute( 'data-status' ) === filter ||
+					-1 !== ( ' ' + ( row.getAttribute( 'data-tags' ) || '' ) + ' ' ).indexOf( ' ' + filter + ' ' );
 				var okText = ! q || ( row.getAttribute( 'data-search' ) || '' ).indexOf( q ) !== -1;
 				row.hidden = ! ( okStatus && okText );
 				if ( ! row.hidden ) {

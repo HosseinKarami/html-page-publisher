@@ -112,10 +112,49 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 
 		<?php else : ?>
 
+			<?php
+			/**
+			 * Fires above the pages list, for summaries such as visitor numbers.
+			 *
+			 * @since 1.8.0
+			 *
+			 * @param array[] $rows The list's rows (slug, title, url, public, meta, …).
+			 */
+			do_action( 'htmlpp_list_before_table', $rows );
+
+			/**
+			 * Filter extra filter tabs for the pages list: key => label. A row
+			 * shows under a key it returns from htmlpp_list_row_tags.
+			 *
+			 * @since 1.8.0
+			 *
+			 * @param array $filters Key => label.
+			 */
+			$htmlpp_filters = (array) apply_filters( 'htmlpp_list_filters', array() );
+
+			/**
+			 * Filter extra columns for the pages list, key => heading, shown
+			 * after Status. Fill each cell on htmlpp_list_cell.
+			 *
+			 * @since 1.8.0
+			 *
+			 * @param array $columns Key => heading.
+			 */
+			$htmlpp_columns = (array) apply_filters( 'htmlpp_list_columns', array() );
+			?>
 			<div class="hp-listbar">
 				<div class="hp-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter pages', 'html-page-publisher' ); ?>">
 					<button type="button" class="hp-tab is-active" role="tab" aria-selected="true" data-hp-filter="all"><?php esc_html_e( 'All', 'html-page-publisher' ); ?> <i><?php echo (int) $htmlpp_total; ?></i></button>
 					<button type="button" class="hp-tab" role="tab" aria-selected="false" data-hp-filter="live"><?php esc_html_e( 'Live', 'html-page-publisher' ); ?> <i><?php echo (int) $htmlpp_live; ?></i></button>
+					<?php foreach ( $htmlpp_filters as $htmlpp_key => $htmlpp_label ) : ?>
+						<?php
+						$htmlpp_count = 0;
+						foreach ( $rows as $htmlpp_r ) {
+							$htmlpp_count += in_array( sanitize_key( $htmlpp_key ), $htmlpp_r['tags'], true ) ? 1 : 0;
+						}
+						?>
+						<button type="button" class="hp-tab" role="tab" aria-selected="false" data-hp-filter="<?php echo esc_attr( sanitize_key( $htmlpp_key ) ); ?>"><?php echo esc_html( $htmlpp_label ); ?> <i><?php echo (int) $htmlpp_count; ?></i></button>
+					<?php endforeach; ?>
 					<button type="button" class="hp-tab" role="tab" aria-selected="false" data-hp-filter="draft"><?php esc_html_e( 'Drafts', 'html-page-publisher' ); ?> <i><?php echo (int) $htmlpp_drafts; ?></i></button>
 				</div>
 				<label class="hp-search">
@@ -132,6 +171,9 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 							<th class="hp-col-thumb"><span class="screen-reader-text"><?php esc_html_e( 'Thumbnail', 'html-page-publisher' ); ?></span></th>
 							<th><?php esc_html_e( 'Page', 'html-page-publisher' ); ?></th>
 							<th class="hp-col-status"><?php esc_html_e( 'Status', 'html-page-publisher' ); ?></th>
+							<?php foreach ( $htmlpp_columns as $htmlpp_key => $htmlpp_label ) : ?>
+								<th class="hp-col-<?php echo esc_attr( sanitize_key( $htmlpp_key ) ); ?>"><?php echo esc_html( $htmlpp_label ); ?></th>
+							<?php endforeach; ?>
 							<th class="hp-col-when"><?php esc_html_e( 'Last change', 'html-page-publisher' ); ?></th>
 							<th class="hp-col-actions"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'html-page-publisher' ); ?></span></th>
 						</tr>
@@ -142,7 +184,7 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 							$htmlpp_edit = HTMLPP_Admin::edit_url( $htmlpp_row['slug'] );
 							$htmlpp_view = $htmlpp_row['public'] ? $htmlpp_row['url'] : $htmlpp_row['frame'];
 							?>
-							<tr data-hp-row data-status="<?php echo $htmlpp_row['public'] ? 'live' : 'draft'; ?>" data-search="<?php echo esc_attr( strtolower( $htmlpp_row['title'] . ' ' . $htmlpp_row['slug'] . ' ' . $htmlpp_row['url'] ) ); ?>">
+							<tr data-hp-row data-status="<?php echo $htmlpp_row['public'] ? 'live' : 'draft'; ?>" data-tags="<?php echo esc_attr( implode( ' ', $htmlpp_row['tags'] ) ); ?>" data-search="<?php echo esc_attr( strtolower( $htmlpp_row['title'] . ' ' . $htmlpp_row['slug'] . ' ' . $htmlpp_row['url'] ) ); ?>">
 								<td class="hp-col-thumb">
 									<a href="<?php echo esc_url( $htmlpp_edit ); ?>" tabindex="-1" aria-hidden="true">
 										<?php echo HTMLPP_Admin_UI::thumb( $htmlpp_row['slug'], $htmlpp_row['image'], $htmlpp_row['frame'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside. ?>
@@ -153,7 +195,7 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 									<?php echo HTMLPP_Admin_UI::address( $htmlpp_row['url'], 'hp-row-url' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside. ?>
 								</td>
 								<td class="hp-col-status">
-									<?php echo HTMLPP_Admin_UI::badge( $htmlpp_row['public'] ? 'live' : 'draft' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>
+									<?php echo HTMLPP_Admin_UI::status_badge( $htmlpp_row['slug'], $htmlpp_row['meta'], $htmlpp_row['public'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Badge markup; add-ons escape their own. ?>
 									<?php if ( $htmlpp_row['home'] ) : ?>
 										<span class="hp-flag"><?php HTMLPP_Admin_UI::e_icon( 'home', 14, 1.9 ); ?><?php esc_html_e( 'Front page', 'html-page-publisher' ); ?></span>
 									<?php endif; ?>
@@ -161,6 +203,22 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 										<span class="hp-flag"><?php HTMLPP_Admin_UI::e_icon( 'eyeoff', 14, 1.9 ); ?><?php esc_html_e( 'Hidden from search', 'html-page-publisher' ); ?></span>
 									<?php endif; ?>
 								</td>
+								<?php foreach ( $htmlpp_columns as $htmlpp_key => $htmlpp_label ) : ?>
+									<td class="hp-col-<?php echo esc_attr( sanitize_key( $htmlpp_key ) ); ?>">
+										<?php
+										/**
+										 * Fill a cell of a column added with htmlpp_list_columns.
+										 *
+										 * @since 1.8.0
+										 *
+										 * @param string $key  Column key.
+										 * @param string $slug Page slug.
+										 * @param array  $meta Page metadata.
+										 */
+										do_action( 'htmlpp_list_cell', $htmlpp_key, $htmlpp_row['slug'], $htmlpp_row['meta'] );
+										?>
+									</td>
+								<?php endforeach; ?>
 								<td class="hp-col-when">
 									<time datetime="<?php echo esc_attr( gmdate( 'c', $htmlpp_row['modified'] ) ); ?>" title="<?php echo esc_attr( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $htmlpp_row['modified'] ) ); ?>"><?php echo esc_html( HTMLPP_Admin_UI::when( $htmlpp_row['modified'] ) ); ?></time>
 									<?php if ( '' !== $htmlpp_row['who'] ) : ?>

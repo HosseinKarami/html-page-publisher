@@ -637,6 +637,22 @@ class HTMLPP_Uploader {
 			}
 		}
 
+		/**
+		 * Save an add-on's fields from the editor's single Save. The nonce is
+		 * already checked; read the add-on's own fields from $_POST. Return
+		 * messages to show, or a WP_Error to stop and show its message.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param string[] $messages Messages so far.
+		 * @param string   $slug     Page slug, after any rename.
+		 */
+		$messages = apply_filters( 'htmlpp_save_page', $messages, $slug );
+		if ( is_wp_error( $messages ) ) {
+			return self::error_notice( $messages );
+		}
+		$messages = (array) $messages;
+
 		if ( empty( $messages ) ) {
 			$messages[] = __( 'Changes saved.', 'html-page-publisher' );
 		}

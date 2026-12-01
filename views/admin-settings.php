@@ -82,6 +82,16 @@ $htmlpp_protect = static function () use ( $protection, $recheck_url ) {
 			</div>
 		</div>
 
+		<?php
+		/**
+		 * Fires above the settings form, for an add-on's own card (a licence,
+		 * for example). Use your own form; this one posts to options.php.
+		 *
+		 * @since 1.8.0
+		 */
+		do_action( 'htmlpp_settings_before' );
+		?>
+
 		<form method="post" action="options.php" class="hp-settingsform" data-hp-settings>
 			<?php settings_fields( 'htmlpp_settings_group' ); ?>
 			<div class="hp-card hp-settings">

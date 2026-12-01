@@ -42,18 +42,15 @@ $htmlpp_prefix   = trailingslashit( home_url( trim( (string) $htmlpp_settings['u
 $htmlpp_address  = '' === $meta['path'] ? 'prefix' : ( HTMLPP_Meta::HOME === $meta['path'] ? 'home' : 'path' );
 $htmlpp_images   = array_values( wp_list_filter( $assets, array( 'is_image' => true ) ) );
 $htmlpp_size     = array_sum( wp_list_pluck( $assets, 'size' ) );
-$htmlpp_tabs     = array(
-	'preview' => __( 'Preview', 'html-page-publisher' ),
-	'html'    => __( 'HTML', 'html-page-publisher' ),
-	'files'   => __( 'Files', 'html-page-publisher' ),
-	'link'    => __( 'Link preview', 'html-page-publisher' ),
-	'history' => __( 'History', 'html-page-publisher' ),
-);
-$htmlpp_counts   = array(
+$htmlpp_tabs     = HTMLPP_Admin::editor_tab_labels( $slug );
+// The saved status, for the Live/Draft switch. $public can differ when an
+// add-on hides a live page for now (a schedule, for example).
+$htmlpp_live    = 'draft' !== $meta['status'];
+$htmlpp_counts  = array(
 	'files'   => count( $assets ),
 	'history' => count( $versions ),
 );
-$htmlpp_folders  = array();
+$htmlpp_folders = array();
 foreach ( $assets as $htmlpp_asset ) {
 	$htmlpp_dir                      = dirname( $htmlpp_asset['reference'] );
 	$htmlpp_folders[ $htmlpp_dir ][] = $htmlpp_asset;
@@ -85,7 +82,7 @@ ksort( $htmlpp_folders );
 			<div class="hp-titlebar__main">
 				<div class="hp-titlebar__name">
 					<h1 class="hp-h1"><?php echo esc_html( $htmlpp_title ); ?></h1>
-					<?php echo HTMLPP_Admin_UI::badge( $public ? 'live' : 'draft' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>
+					<?php echo HTMLPP_Admin_UI::status_badge( $slug, $meta, $public ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Badge markup; add-ons escape their own. ?>
 				</div>
 				<div class="hp-titlebar__url">
 					<?php echo HTMLPP_Admin_UI::address( $page_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside. ?>
@@ -154,7 +151,7 @@ ksort( $htmlpp_folders );
 						<div class="hp-browser__bar">
 							<span class="hp-browser__dots" aria-hidden="true"><i></i><i></i><i></i></span>
 							<span class="hp-browser__url"><?php HTMLPP_Admin_UI::e_icon( 'lock', 12, 2.2 ); ?><?php echo HTMLPP_Admin_UI::address( $page_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside. ?></span>
-							<?php echo HTMLPP_Admin_UI::badge( $public ? 'live' : 'draft' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>
+							<?php echo HTMLPP_Admin_UI::status_badge( $slug, $meta, $public ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Badge markup; add-ons escape their own. ?>
 						</div>
 						<div class="hp-browser__view">
 							<iframe data-src="<?php echo esc_url( add_query_arg( 'htmlpp_frame', '1', $htmlpp_view ) ); ?>"<?php echo 'preview' === $tab ? ' src="' . esc_url( add_query_arg( 'htmlpp_frame', '1', $htmlpp_view ) ) . '"' : ''; ?> title="<?php esc_attr_e( 'Page preview', 'html-page-publisher' ); ?>" data-hp-livepreview></iframe>
@@ -481,6 +478,21 @@ ksort( $htmlpp_folders );
 						<?php endforeach; ?>
 					</div>
 				</section>
+
+				<?php
+				/**
+				 * Draw the panels of tabs added with htmlpp_editor_tabs, each as
+				 * <section class="hp-panel" data-hp-panel="key">, hidden unless
+				 * $tab is its key.
+				 *
+				 * @since 1.8.0
+				 *
+				 * @param string $slug Page slug.
+				 * @param array  $meta Page metadata.
+				 * @param string $tab  The open tab.
+				 */
+				do_action( 'htmlpp_editor_panels', $slug, $meta, $tab );
+				?>
 			</div>
 
 			<?php /* ---------------------------------------------------- Sidebar */ ?>
@@ -489,10 +501,12 @@ ksort( $htmlpp_folders );
 					<fieldset class="hp-sidesec">
 						<legend class="hp-sidesec__title"><?php esc_html_e( 'Status', 'html-page-publisher' ); ?></legend>
 						<div class="hp-seg hp-seg--full">
-							<label><input type="radio" form="hp-save" name="htmlpp_status" value="published" <?php checked( $public ); ?> data-hp-track /><span><?php esc_html_e( 'Live', 'html-page-publisher' ); ?></span></label>
-							<label><input type="radio" form="hp-save" name="htmlpp_status" value="draft" <?php checked( ! $public ); ?> data-hp-track /><span><?php esc_html_e( 'Draft', 'html-page-publisher' ); ?></span></label>
+							<label><input type="radio" form="hp-save" name="htmlpp_status" value="published" <?php checked( $htmlpp_live ); ?> data-hp-track /><span><?php esc_html_e( 'Live', 'html-page-publisher' ); ?></span></label>
+							<label><input type="radio" form="hp-save" name="htmlpp_status" value="draft" <?php checked( ! $htmlpp_live ); ?> data-hp-track /><span><?php esc_html_e( 'Draft', 'html-page-publisher' ); ?></span></label>
 						</div>
-						<?php if ( $public ) : ?>
+						<?php if ( $htmlpp_live && ! $public ) : ?>
+							<p class="hp-help"><?php esc_html_e( 'Set to Live, but visitors can’t see it right now.', 'html-page-publisher' ); ?></p>
+						<?php elseif ( $public ) : ?>
 							<p class="hp-help">
 								<?php
 								$htmlpp_since = ! empty( $meta['created'] ) ? (int) $meta['created'] : 0;
@@ -557,6 +571,20 @@ ksort( $htmlpp_folders );
 							<input type="checkbox" class="hp-switch" role="switch" form="hp-save" name="htmlpp_snippets" value="1" <?php checked( empty( $meta['no_snippets'] ) ); ?> data-hp-track />
 						</label>
 					</div>
+
+					<?php
+					/**
+					 * Draw extra sidebar sections in the page editor. Fields that
+					 * should save with the editor's Save use form="hp-save" and
+					 * data-hp-track; save them on htmlpp_save_page.
+					 *
+					 * @since 1.8.0
+					 *
+					 * @param string $slug Page slug.
+					 * @param array  $meta Page metadata.
+					 */
+					do_action( 'htmlpp_editor_sidebar', $slug, $meta );
+					?>
 
 					<?php /** This filter is documented in includes/class-htmlpp-admin-ui.php */ ?>
 					<?php if ( apply_filters( 'htmlpp_show_pro_link', true ) ) : ?>

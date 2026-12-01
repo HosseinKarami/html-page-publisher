@@ -512,10 +512,22 @@ class HTMLPP_History {
 				$label = __( 'Changed the page', 'html-page-publisher' );
 		}
 
-		return array(
-			'label' => $label,
-			'who'   => $who,
-			'ai'    => $ai,
+		/**
+		 * Filter how History describes a version, for actions an add-on records.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param array $description { label, who, ai }.
+		 * @param array $entry       The log entry.
+		 */
+		return (array) apply_filters(
+			'htmlpp_history_describe',
+			array(
+				'label' => $label,
+				'who'   => $who,
+				'ai'    => $ai,
+			),
+			$entry
 		);
 	}
 
