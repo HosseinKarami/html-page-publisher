@@ -55,6 +55,10 @@ Your AI assistant can also do the publishing. On WordPress 6.9 or later, with an
 * Campaign landing pages and microsites
 * Rapidly publishing static HTML without touching the theme or FTP
 
+**Pro**
+
+[HTML Page Publisher Pro](https://plugins.hosseinkarami.com/html-page-publisher) is an optional paid add-on for measuring and controlling your pages: A/B tests that tell you when one version is clearly ahead, visitor stats without cookies, password-protected pages with expiring share links, and pages that go live and come down on a schedule. Everything in this plugin stays free and works without it.
+
 HTML Page Publisher is an independent project. It is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI, Google, Vercel, or StackBlitz. Claude, ChatGPT, Gemini, v0 and Bolt are trademarks of their respective owners.
 
 == Installation ==
@@ -85,6 +89,10 @@ Yes. In the page's editor, under **Address**, choose **At its own path** and ent
 = Do forms on my pages work? =
 
 A form that posts to an outside service (Formspree, HubSpot, Mailchimp and the like) keeps working as uploaded. Many AI-generated pages include a form that doesn't send submissions anywhere. The free [Forms Converter Add-on For HTML Page Publisher](https://wordpress.org/plugins/forms-converter-add-on-for-html-page-publisher/) by Xavier Castañeda finds those forms and turns them into Gravity Forms, Contact Form 7 or WPForms forms. It's an independent add-on, so please ask questions about it in [its support forum](https://wordpress.org/support/plugin/forms-converter-add-on-for-html-page-publisher/).
+
+= Is there a Pro version? =
+
+Yes. [HTML Page Publisher Pro](https://plugins.hosseinkarami.com/html-page-publisher) is a separate, paid add-on with A/B tests, visitor stats without cookies, password-protected pages with expiring share links, and scheduling. Nothing in this plugin is locked or limited, and it keeps working without Pro. Pro is sold and supported on its own site, so please ask questions about it there rather than in this plugin's support forum.
 
 = Are pages in my XML sitemap? =
 

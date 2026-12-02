@@ -161,6 +161,7 @@ The repository is a Claude Code plugin (`.claude-plugin/plugin.json`) with one s
 
 ## Add-ons
 
+- [HTML Page Publisher Pro](https://plugins.hosseinkarami.com/html-page-publisher) (paid, by the same author) adds A/B tests, visitor stats without cookies, password-protected pages with expiring share links, and scheduling. It's built only on the public [hooks](#hooks) below; nothing in the free plugin is locked.
 - [Forms Converter Add-on For HTML Page Publisher](https://wordpress.org/plugins/forms-converter-add-on-for-html-page-publisher/) by Xavier Castañeda ([GitHub](https://github.com/xcast3d/forms-for-html-page-publisher)) turns forms in uploaded pages into Gravity Forms, Contact Form 7 or WPForms forms. It's independent and supported by its author.
 
 Building your own? Start with the [PHP API](#php-api) and [Hooks](#hooks).
