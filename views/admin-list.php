@@ -12,9 +12,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$htmlpp_total      = count( $rows );
-$htmlpp_live       = count( wp_list_filter( $rows, array( 'public' => true ) ) );
-$htmlpp_drafts     = $htmlpp_total - $htmlpp_live;
+$htmlpp_total = count( $rows );
+$htmlpp_live  = count( wp_list_filter( $rows, array( 'public' => true ) ) );
+// A draft is a page saved as a draft. A page that's published but not showing
+// (Pro's scheduling, before it starts or after it ends) is neither live nor a draft.
+$htmlpp_drafts     = count(
+	array_filter(
+		$rows,
+		static function ( $row ) {
+			return isset( $row['meta']['status'] ) && 'draft' === $row['meta']['status'];
+		}
+	)
+);
 $htmlpp_protection = get_transient( HTMLPP_Storage::PROTECTION_TRANSIENT );
 $htmlpp_protection = is_array( $htmlpp_protection ) && isset( $htmlpp_protection['status'] ) ? $htmlpp_protection['status'] : 'unknown';
 $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page_url( 'your-page' ) );
@@ -184,7 +193,7 @@ $htmlpp_example    = HTMLPP_Admin_UI::split_address( HTMLPP_Storage::public_page
 							$htmlpp_edit = HTMLPP_Admin::edit_url( $htmlpp_row['slug'] );
 							$htmlpp_view = $htmlpp_row['public'] ? $htmlpp_row['url'] : $htmlpp_row['frame'];
 							?>
-							<tr data-hp-row data-status="<?php echo $htmlpp_row['public'] ? 'live' : 'draft'; ?>" data-tags="<?php echo esc_attr( implode( ' ', $htmlpp_row['tags'] ) ); ?>" data-search="<?php echo esc_attr( strtolower( $htmlpp_row['title'] . ' ' . $htmlpp_row['slug'] . ' ' . $htmlpp_row['url'] ) ); ?>">
+							<tr data-hp-row data-status="<?php echo $htmlpp_row['public'] ? 'live' : ( isset( $htmlpp_row['meta']['status'] ) && 'draft' === $htmlpp_row['meta']['status'] ? 'draft' : 'waiting' ); ?>" data-tags="<?php echo esc_attr( implode( ' ', $htmlpp_row['tags'] ) ); ?>" data-search="<?php echo esc_attr( strtolower( $htmlpp_row['title'] . ' ' . $htmlpp_row['slug'] . ' ' . $htmlpp_row['url'] ) ); ?>">
 								<td class="hp-col-thumb">
 									<a href="<?php echo esc_url( $htmlpp_edit ); ?>" tabindex="-1" aria-hidden="true">
 										<?php echo HTMLPP_Admin_UI::thumb( $htmlpp_row['slug'], $htmlpp_row['image'], $htmlpp_row['frame'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside. ?>
