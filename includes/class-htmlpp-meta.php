@@ -301,7 +301,17 @@ class HTMLPP_Meta {
 	 * @return bool
 	 */
 	public static function is_public( array $meta ) {
-		return 'draft' !== $meta['status'];
+		/**
+		 * Filter whether visitors can see a page. A page that isn't public
+		 * behaves like a draft: it 404s for visitors, keeps its preview link
+		 * and stays out of the sitemap. The saved status is unchanged.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param bool  $public Whether the page is public; true unless it's a draft.
+		 * @param array $meta   Page metadata.
+		 */
+		return (bool) apply_filters( 'htmlpp_page_is_public', 'draft' !== $meta['status'], $meta );
 	}
 
 	/**

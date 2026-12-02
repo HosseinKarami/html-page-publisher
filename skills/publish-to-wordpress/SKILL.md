@@ -1,6 +1,6 @@
 ---
 name: publish-to-wordpress
-description: Publish a standalone HTML page (a Claude Design export, a generated landing page, or any static HTML file — optionally a ZIP bundle with css/js/images) to a WordPress site that runs the HTML Page Publisher plugin, using its REST API. Use when the user wants an HTML page live on their WordPress site at a clean URL, wants to update or replace a page they published before, or asks to save it as a draft and get a preview link.
+description: Publish a standalone HTML page (a page made with Claude, such as a Claude Design export, a generated landing page, or any static HTML file — optionally a ZIP bundle with css/js/images) to a WordPress site that runs the HTML Page Publisher plugin, using its REST API. Use when the user wants an HTML page live on their WordPress site at a clean URL, wants to update or replace a page they published before, or asks to save it as a draft and get a preview link.
 ---
 
 # Publish an HTML page to WordPress

@@ -1,16 +1,19 @@
 # HTML Page Publisher
 
-> Publish standalone HTML files — Claude Design exports or any static HTML page — as landing pages at a clean URL on your own WordPress site.
+> Publish HTML pages made with Claude or ChatGPT, or any static HTML page, at a clean URL on your own WordPress site. Or let your AI assistant publish them for you.
 
-A WordPress plugin for rapidly publishing static HTML landing pages without embedding them in a theme. Built for the "I made this page with an AI tool, now how do I get it onto my site?" moment: it includes purpose-built cleanup for **Claude Design** exports and works with any self-contained HTML page (ChatGPT, Gemini, hand-written). Tools that export React/Vite projects (v0, Bolt) need to be built to static HTML first.
+A WordPress plugin for rapidly publishing static HTML landing pages without embedding them in a theme. Built for the "I made this page with an AI tool, now how do I get it onto my site?" moment: it cleans up the markup Claude adds to its exports (Claude Design included) and works with any self-contained HTML page (ChatGPT, Gemini, hand-written). Tools that export React/Vite projects (v0, Bolt) need to be built to static HTML first.
 
 [![WordPress.org](https://img.shields.io/wordpress/plugin/v/html-page-publisher.svg)](https://wordpress.org/plugins/html-page-publisher/)
 [![Active installs](https://img.shields.io/wordpress/plugin/installs/html-page-publisher.svg)](https://wordpress.org/plugins/html-page-publisher/)
 [![Lint](https://github.com/HosseinKarami/html-page-publisher/actions/workflows/lint.yml/badge.svg)](https://github.com/HosseinKarami/html-page-publisher/actions/workflows/lint.yml)
 
+![All pages: every page with a thumbnail, its address, status and who changed it last](./.wordpress-org/screenshot-1.png)
+
 ## Features
 
-- Upload a single `.html` file + assets, or a whole ZIP bundle (index.html + css/js/images/fonts), and get a public URL
+- **New page**: drop a single `.html` file or a whole ZIP bundle (index.html + css/js/images/fonts). The plugin reads it in the browser, takes the address from the page's title, lists the files the page uses so missing ones can be added first (each stored at the exact path the page expects), and previews the page before it goes live
+- **All pages**: thumbnails, addresses, status and who changed each page last, with Live/Draft filters and search; drop a file anywhere on the screen to publish
 - **AI assistants can publish for you** (WordPress 6.9+): page actions are registered as WordPress abilities, so MCP plugins (the official MCP Adapter, WPVibe, Easy MCP AI) offer them to Claude, ChatGPT, Cursor and others. No delete ability is offered
 - **Drafts & previews**: hidden from visitors and search engines, shareable preview link with a secret token
 - **Custom paths / front page**: serve a page at `/promo/` or as the site's homepage
@@ -19,10 +22,10 @@ A WordPress plugin for rapidly publishing static HTML landing pages without embe
 - **Link previews**: per-page title, description and image for search results and shared links (og/twitter tags), applied at serve time so the HTML file is untouched; pages without preview tags get them from their own `<title>` and description
 - **Missing-files check**: lists the files a page (or its stylesheets) refers to that aren't in its folder, uploads each to the exact path the page expects, or repoints a reference at a file that's already there; AI assistants, REST and WP-CLI get the same list
 - **REST API + WP-CLI**: `POST /wp-json/htmlpp/v1/pages` with an application password, or `wp htmlpp publish`; a Claude Code skill (`skills/publish-to-wordpress`) lets Claude publish what it just built
-- **Built-in HTML editor**: edit published pages in the dashboard with the native WordPress code editor (large/minified files fall back to a plain editor automatically)
-- **Version history**: every save snapshots the previous version; restore any earlier version with one click (restoring is itself undoable; retention filterable via `htmlpp_max_backups`)
+- **Editor in tabs**: Preview, HTML, Files, Link preview and History, with status, address, slug and search settings in a sidebar and one Save for all of it. The HTML tab uses the native WordPress code editor (large/minified files fall back to a plain editor automatically)
+- **Version history that says who**: every change snapshots the previous version and records who made it: you, an upload, an AI assistant (named after its application password), the REST API or WP-CLI. Compare any version with the current one (just the changed lines) and restore it with one click (restoring is itself undoable; retention filterable via `htmlpp_max_backups`)
 - **File management**: add, replace, or delete a page's images, CSS, JS, fonts and other files in place — Replace keeps the original filename so existing references keep working
-- **Clean Claude Design exports**: strips the export-time runtime wrappers Claude Design adds; rules are named and filterable (`htmlpp_sanitizer_rules`)
+- **Clean Claude exports**: strips the export-time runtime wrappers Claude adds to its HTML exports (Claude Design included); rules are named and filterable (`htmlpp_sanitizer_rules`)
 - Configurable URL prefix (default `/pages/your-slug/`), optional subdomain routing (`sales.example.com/your-slug/`), subdirectory installs supported
 - **Cache-friendly**: `ETag` / `Last-Modified`, conditional `304`, `HEAD`; canonical trailing-slash redirect
 - **Works on WordPress.com**: on hosts whose web server answers CSS/JS/image requests itself, the plugin detects it and has pages load their files from the uploads folder (Apple Keynote exports included); every other host is unaffected
@@ -50,11 +53,12 @@ Full user documentation lives in [`readme.txt`](./readme.txt) (WordPress.org for
 
 Quick start:
 
-1. Activate the plugin → a new **HTML Pages** menu appears
-2. Enter a slug, pick an HTML file, optionally add images → Publish
+1. Activate the plugin → a new **HTML Pages** menu appears (a site with no pages can start from a sample page)
+2. Open **New page**, drop your HTML file or ZIP, check the address and add any files the page uses that weren't in it → **Publish page** (live now, or as a draft with a private preview link)
 3. Your page is live at `example.com/pages/your-slug/`
-4. Click **Edit** on any page to change its HTML, manage its files, set a custom path, or switch between draft and published; previous versions are saved automatically and can be restored
-5. To change the URL prefix, enable subdomain routing, add global analytics snippets, or check storage protection, open **HTML Pages → Settings**
+4. Open any page to change its HTML, manage its files, set its link preview, give it a custom path or switch it between draft and live; **History** shows who changed what and restores any earlier version
+5. To let Claude, ChatGPT or another AI app publish for you, open **HTML Pages → AI assistants**
+6. To change the URL prefix, enable subdomain routing, add global analytics snippets, or check storage protection, open **HTML Pages → Settings**
 
 ## REST API
 
@@ -120,7 +124,7 @@ and other MCP plugins offer them to AI assistants, and core serves them at
 
 Reads need the plugin's capability (`manage_options`); writes also need
 `unfiltered_html`, as in the REST API. Deleting pages or files isn't
-offered. **HTML Pages → Settings → AI assistants** walks a site owner through
+offered. **HTML Pages → AI assistants** walks a site owner through
 connecting an app (it checks the Abilities API and MCP plugins, creates an
 application password and fills in the setup text), and has a switch that stops
 registering the abilities. `htmlpp_register_abilities` defaults to that switch.
@@ -164,6 +168,8 @@ Building your own? Start with the [PHP API](#php-api) and [Hooks](#hooks).
 ## PHP API
 
 `htmlpp()->pages` is an `HTMLPP_Page_Service` with `list_pages()`, `get()`, `create()`, `update_html()`, `edit_html()`, `set_meta()`, `rename()`, `duplicate()`, `delete()`, `store_file()`, `store_file_at()`, `delete_file()`, `missing_files()`, `fix_reference()`, `versions()`, `restore()`, `reset_preview()`. Methods return arrays or `WP_Error`.
+
+`HTMLPP_History::versions( $slug )` returns a page's versions with who made each one, and `HTMLPP_History::last_change( $slug )` the latest author. The log is `history.json` in the page's version-history folder. `HTMLPP_References::referenced( $html, $existing, $read_css )` lists the files in a page's folder that its HTML and stylesheets use.
 
 ## Hooks
 
@@ -210,6 +216,17 @@ Building your own? Start with the [PHP API](#php-api) and [Hooks](#hooks).
 | `htmlpp_svg_max_bytes` / `htmlpp_svg_csp` | filter | SVG size limit / Content-Security-Policy sent with every SVG |
 | `htmlpp_register_abilities` | filter | Return `false` to register no abilities (WordPress 6.9+) |
 | `htmlpp_abilities_public` | filter | Whether an ability is offered to MCP and REST clients; `( $public, $name )` |
+| `htmlpp_show_pro_link` | filter | Return `false` to hide the Get Pro link in the plugin's header |
+| `htmlpp_page_source` | filter | A page's own HTML before anything is added to it (link preview tags, site-wide code), e.g. to serve an A/B variant; `( $html, $slug, $meta, $preview )` |
+| `htmlpp_page_is_public` | filter | Hide a live page from visitors for now (it behaves like a draft) without changing its saved status; `( $public, $meta )` |
+| `htmlpp_editor_tabs` / `htmlpp_editor_panels` | filter / action | Add a tab to the page editor and draw its `<section class="hp-panel" data-hp-panel="key">` |
+| `htmlpp_editor_sidebar` / `htmlpp_save_page` | action / filter | Add sidebar sections to the editor (fields with `form="hp-save"` and `data-hp-track`) and save them with its one Save; return messages or a `WP_Error` |
+| `htmlpp_status_badge` | filter | A page's status badge in the list and editor; `( $html, $slug, $meta, $public )` |
+| `htmlpp_list_columns` / `htmlpp_list_cell` | filter / action | Extra columns in the pages list, after Status |
+| `htmlpp_list_filters` / `htmlpp_list_row_tags` | filter | Extra filter tabs in the pages list, and the keys each row matches |
+| `htmlpp_list_before_table` | action | Draw above the pages list (summaries) |
+| `htmlpp_settings_before` | action | Draw a card above the settings form |
+| `htmlpp_history_describe` | filter | How History labels a version an add-on made; `( $description, $entry )` |
 
 ## Development
 
@@ -226,7 +243,8 @@ Try it without installing anything: the plugin ships a [WordPress Playground blu
 ```bash
 composer install
 composer lint   # WordPress Coding Standards + PHPCompatibility
-composer test   # PHPUnit (WordPress-free unit tests: sanitizer, router, page service, abilities)
+composer test   # PHPUnit (WordPress-free unit tests: sanitizer, router, page service, abilities, history)
+WP_CORE_DIR=/path/to/wordpress composer test   # also runs the History diff tests against core's diff classes
 ```
 
 GitHub Actions runs `php -l` on PHP 7.4–8.4, phpcs, and the unit tests on every push and pull request.
@@ -237,7 +255,7 @@ GitHub Actions runs `php -l` on PHP 7.4–8.4, phpcs, and the unit tests on ever
 ./build-zip.sh
 ```
 
-Produces `html-page-publisher.zip` in the repo root, excluding dev files per [`.distignore`](./.distignore). Upload this ZIP at <https://wordpress.org/plugins/developers/add> (first release) or to your SVN `tags/` directory (subsequent releases). Screenshots and the Playground blueprint live in [`.wordpress-org/`](./.wordpress-org/) and go to the SVN `assets/` directory.
+Produces `html-page-publisher.zip` in the repo root, excluding dev files per [`.distignore`](./.distignore). Upload this ZIP at <https://wordpress.org/plugins/developers/add> (first release) or to your SVN `tags/` directory (subsequent releases). Screenshots, the icon, the banners and the Playground blueprint live in [`.wordpress-org/`](./.wordpress-org/) and go to the SVN `assets/` directory.
 
 ## Contributing
 

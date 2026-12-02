@@ -136,6 +136,65 @@ class HTMLPP_References {
 	}
 
 	/**
+	 * Every file in the page folder that the page refers to, from its HTML
+	 * and from the stylesheets it loads. Same rules as missing().
+	 *
+	 * @param string        $html     Page HTML.
+	 * @param string[]      $existing References of the files that exist.
+	 * @param callable|null $read_css Returns a stylesheet's contents from its reference, or false.
+	 * @param array         $args     Same as missing().
+	 * @return string[] Paths relative to the page folder.
+	 */
+	public static function referenced( $html, array $existing, $read_css = null, array $args = array() ) {
+		$extensions = isset( $args['extensions'] ) ? (array) $args['extensions'] : array();
+		$roots      = isset( $args['roots'] ) ? (array) $args['roots'] : array();
+		$present    = array_fill_keys( array_map( 'strval', $existing ), true );
+		$found      = array();
+		$queue      = array();
+		$done       = array();
+
+		$base = self::base_href( $html );
+		if ( null === $base || self::is_page_root( $base, $roots ) ) {
+			foreach ( self::from_html( $html ) as $raw ) {
+				$path = self::resolve( $raw, '', $extensions );
+				if ( null === $path ) {
+					continue;
+				}
+				$found[ $path ] = true;
+				if ( self::is_css( $path ) && isset( $present[ $path ] ) ) {
+					$queue[ $path ] = true;
+				}
+			}
+		}
+
+		$read = 0;
+		while ( null !== $read_css && ! empty( $queue ) && $read < self::MAX_CSS_FILES ) {
+			$css_path = (string) array_key_first( $queue );
+			unset( $queue[ $css_path ] );
+			$done[ $css_path ] = true;
+			++$read;
+
+			$css = call_user_func( $read_css, $css_path );
+			if ( ! is_string( $css ) || strlen( $css ) > self::MAX_CSS_BYTES ) {
+				continue;
+			}
+			$dir = self::dirname( $css_path );
+			foreach ( self::from_css( $css ) as $raw ) {
+				$path = self::resolve( $raw, $dir, $extensions );
+				if ( null === $path ) {
+					continue;
+				}
+				$found[ $path ] = true;
+				if ( self::is_css( $path ) && isset( $present[ $path ] ) && empty( $done[ $path ] ) ) {
+					$queue[ $path ] = true;
+				}
+			}
+		}
+
+		return array_keys( $found );
+	}
+
+	/**
 	 * Raw URLs referenced from a page's HTML (not yet resolved), in order.
 	 *
 	 * Script contents and HTML comments are skipped; a <script src> is not.

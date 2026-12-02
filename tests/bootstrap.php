@@ -138,6 +138,14 @@ function esc_url( $url ) {
 	return htmlspecialchars( (string) $url, ENT_QUOTES, 'UTF-8' );
 }
 
+function esc_html( $text ) {
+	return htmlspecialchars( (string) $text, ENT_QUOTES, 'UTF-8' );
+}
+
+function esc_html__( $text, $domain = null ) { // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText
+	return esc_html( $text );
+}
+
 function size_format( $bytes ) {
 	return round( $bytes / MB_IN_BYTES ) . ' MB';
 }
@@ -368,6 +376,18 @@ function wp_tempnam( $filename = '' ) {
 	return tempnam( sys_get_temp_dir(), 'htmlpp' );
 }
 
+function wp_date( $format, $timestamp = null ) {
+	return gmdate( $format, null === $timestamp ? time() : (int) $timestamp );
+}
+
+function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
+	return 1;
+}
+
+function sanitize_textarea_field( $value ) {
+	return trim( (string) $value );
+}
+
 define( 'HTMLPP_PLUGIN_FILE', dirname( __DIR__ ) . '/html-page-publisher.php' );
 
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-plugin.php';
@@ -382,6 +402,8 @@ require_once dirname( __DIR__ ) . '/includes/class-htmlpp-renderer.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-svg.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-zip.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-uploader.php';
+require_once dirname( __DIR__ ) . '/includes/class-htmlpp-history.php';
+require_once dirname( __DIR__ ) . '/includes/class-htmlpp-admin-ui.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-admin.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-page-service.php';
 require_once dirname( __DIR__ ) . '/includes/class-htmlpp-abilities.php';

@@ -179,6 +179,13 @@ class HTMLPP_Renderer {
 			}
 		}
 
+		// The dashboard shows pages in frames (list thumbnails, the editor's
+		// preview). Treat those like a draft preview so the site-wide head and
+		// footer code (analytics, pixels) never counts an admin as a visitor.
+		if ( ! $preview && '' === $match['rel'] && self::is_admin_frame() ) {
+			$preview = true;
+		}
+
 		$is_page   = '' === $match['rel'];
 		$candidate = trailingslashit( $page_dir ) . ( $is_page ? 'index.html' : $match['rel'] );
 		$real_file = realpath( $candidate );
@@ -408,6 +415,17 @@ class HTMLPP_Renderer {
 		}
 		wp_safe_redirect( $target, 301, 'HTML Page Publisher' );
 		exit;
+	}
+
+	/**
+	 * Whether this request is the dashboard showing a page in a frame (it
+	 * adds ?htmlpp_frame=1) for someone who manages pages.
+	 *
+	 * @return bool
+	 */
+	private static function is_admin_frame() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag; it only removes code from the response.
+		return isset( $_GET['htmlpp_frame'] ) && is_user_logged_in() && current_user_can( HTMLPP_Plugin::capability() );
 	}
 
 	/**
@@ -900,6 +918,20 @@ class HTMLPP_Renderer {
 	 * @return string
 	 */
 	public static function decorate_page( $html, $slug, array $meta, array $settings, $preview = false, $base_url = '', array $delivery = array() ) {
+		/**
+		 * Filter a page's own HTML before the plugin adds anything to it (link
+		 * preview tags, site-wide code, canonical link). Add-ons can serve a
+		 * different version of the page here, for example in an A/B test.
+		 *
+		 * @since 1.8.0
+		 *
+		 * @param string $html    The page's HTML as stored.
+		 * @param string $slug    Page slug.
+		 * @param array  $meta    Page metadata.
+		 * @param bool   $preview Whether this is a draft preview or a dashboard frame.
+		 */
+		$html = (string) apply_filters( 'htmlpp_page_source', $html, $slug, $meta, $preview );
+
 		// First, so its <base> leads the head and the no-trailing-slash base
 		// below sees it and stays out.
 		if ( ! empty( $delivery['files'] ) ) {

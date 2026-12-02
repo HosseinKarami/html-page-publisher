@@ -1,96 +1,109 @@
 <?php
 /**
- * Settings page template.
+ * Settings: page addresses, page files, code on every page, search engines.
  *
  * @package HTMLPP
  *
- * @var string $tab         Current tab: general, tracking or ai.
- * @var array  $protection  Result of HTMLPP_Storage::direct_access_status().
- * @var string $recheck_url URL that runs the storage protection check again.
- * @var array  $ai          Result of HTMLPP_Abilities::status().
+ * @var array|null $notice      Notice from the last form submission.
+ * @var array      $protection  HTMLPP_Storage::direct_access_status().
+ * @var string     $recheck_url URL that runs the storage protection check again.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$htmlpp_back_url = admin_url( 'admin.php?page=html-page-publisher' );
-$htmlpp_ai_state = HTMLPP_Abilities::state( $ai );
-$htmlpp_tab_icon = array(
-	'general'  => '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
-	'tracking' => '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
-	'ai'       => '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/>',
-);
+$htmlpp_protect = static function () use ( $protection, $recheck_url ) {
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- Every notice below is built from escaped parts.
+	$status  = isset( $protection['status'] ) ? $protection['status'] : 'unknown';
+	$code    = isset( $protection['code'] ) ? (int) $protection['code'] : 0;
+	$uploads = HTMLPP_Delivery::UPLOADS === HTMLPP_Delivery::mode();
+	$again   = '<a class="hp-link hp-nowrap" href="' . esc_url( $recheck_url ) . '">' . HTMLPP_Admin_UI::icon( 'refresh', 14, 2 ) . esc_html__( 'Check again', 'html-page-publisher' ) . '</a>';
+
+	if ( 'blocked' === $status ) {
+		$body = '<p><strong>' . esc_html__( 'Page files are protected.', 'html-page-publisher' ) . '</strong> ' . esc_html(
+			sprintf(
+				/* translators: %d: HTTP status code */
+				__( 'Requests straight to the uploads folder are refused (HTTP %d), so pages open only at their address.', 'html-page-publisher' ),
+				$code ? $code : 403
+			)
+		) . '</p>';
+		echo HTMLPP_Admin_UI::notice( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+			'ok',
+			$body,
+			$again,
+			array(
+				'icon'  => 'lock',
+				'class' => 'hp-notice--inline',
+			)
+		);
+		return;
+	}
+	if ( 'open' === $status && $uploads ) {
+		$body = '<p><strong>' . esc_html__( 'Pages load their files from the uploads folder.', 'html-page-publisher' ) . '</strong> ' . esc_html__( 'This host answers requests for CSS, JavaScript and images itself, so keep the plugin’s uploads folder reachable. Anyone who guesses a page’s folder can open its files, drafts included.', 'html-page-publisher' ) . '</p>';
+		echo HTMLPP_Admin_UI::notice( 'info', $body, $again, array( 'class' => 'hp-notice--inline' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+		return;
+	}
+	if ( 'open' === $status ) {
+		$body = '<p><strong>' . esc_html__( 'Page files can be opened directly.', 'html-page-publisher' ) . '</strong> ' . esc_html__( 'Your web server doesn’t apply the .htaccess rules the plugin writes (usual on nginx, and on Apache set to AllowOverride None). Pages still work, but anyone who guesses a page’s folder can open its files, drafts included. On nginx, add this to your server block and reload:', 'html-page-publisher' ) . '</p>';
+	} else {
+		if ( 0 === $code ) {
+			$why = __( 'The site couldn’t reach its own uploads folder; this host seems to block requests a site makes to itself.', 'html-page-publisher' );
+		} elseif ( 401 === $code ) {
+			$why = __( 'The uploads folder is behind a password (HTTP 401).', 'html-page-publisher' );
+		} elseif ( 404 === $code ) {
+			$why = __( 'The uploads address returned HTTP 404. It may not point at this site’s uploads folder (a custom upload path, a CDN or an offload plugin).', 'html-page-publisher' );
+		} else {
+			/* translators: %d: HTTP status code */
+			$why = sprintf( __( 'The uploads address returned HTTP %d.', 'html-page-publisher' ), $code );
+		}
+		$body = '<p><strong>' . esc_html__( 'Couldn’t check whether page files are protected.', 'html-page-publisher' ) . '</strong> ' . esc_html( $why ) . ' ' . esc_html__( 'On Apache and LiteSpeed the plugin’s .htaccess rules apply by themselves. On nginx, add this to your server block:', 'html-page-publisher' ) . '</p>';
+	}
+	ob_start();
+	HTMLPP_Admin::code_block( __( 'nginx', 'html-page-publisher' ), HTMLPP_Storage::nginx_rule(), 'htmlpp-nginx-rule' );
+	$body .= (string) ob_get_clean();
+	echo HTMLPP_Admin_UI::notice( 'open' === $status ? 'warn' : 'info', $body, $again, array( 'class' => 'hp-notice--inline' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+	// phpcs:enable
+};
 ?>
-<div class="wrap htmlpp-page">
+<div class="wrap hp hp--settings">
+	<?php HTMLPP_Admin_UI::header( 'settings' ); ?>
 
-	<div class="htmlpp-hero">
-		<div class="htmlpp-hero__icon" aria-hidden="true">
-			<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-				<line x1="21" y1="4" x2="14" y2="4"/>
-				<line x1="10" y1="4" x2="3" y2="4"/>
-				<line x1="21" y1="12" x2="12" y2="12"/>
-				<line x1="8" y1="12" x2="3" y2="12"/>
-				<line x1="21" y1="20" x2="16" y2="20"/>
-				<line x1="12" y1="20" x2="3" y2="20"/>
-				<line x1="14" y1="2" x2="14" y2="6"/>
-				<line x1="8" y1="10" x2="8" y2="14"/>
-				<line x1="16" y1="18" x2="16" y2="22"/>
-			</svg>
-		</div>
-		<div class="htmlpp-hero__body">
-			<h1 class="htmlpp-hero__title"><?php esc_html_e( 'Settings', 'html-page-publisher' ); ?></h1>
-			<p class="htmlpp-hero__subtitle">
-				<?php esc_html_e( 'Page URLs, tracking code and AI assistants.', 'html-page-publisher' ); ?>
-			</p>
-		</div>
-		<div class="htmlpp-hero__actions">
-			<a href="<?php echo esc_url( $htmlpp_back_url ); ?>" class="htmlpp-button htmlpp-button-ghost">
-				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<line x1="19" y1="12" x2="5" y2="12"/>
-					<polyline points="12 19 5 12 12 5"/>
-				</svg>
-				<?php esc_html_e( 'Back to Pages', 'html-page-publisher' ); ?>
-			</a>
-			<a href="<?php echo esc_url( HTMLPP_Admin::donate_url( 'admin-header-donate' ) ); ?>" class="htmlpp-button htmlpp-button-donate" target="_blank" rel="noopener">
-				<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-					<path d="M17 8h1a4 4 0 0 1 0 8h-1"/>
-					<path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
-					<line x1="6" y1="2" x2="6" y2="4"/>
-					<line x1="10" y1="2" x2="10" y2="4"/>
-					<line x1="14" y1="2" x2="14" y2="4"/>
-				</svg>
-				<?php esc_html_e( 'Donate', 'html-page-publisher' ); ?>
-			</a>
-		</div>
-	</div>
+	<div class="hp-content">
+		<?php HTMLPP_Admin::print_notices(); ?>
+		<div class="wp-header-end"></div>
+		<?php HTMLPP_Admin_UI::print_settings_errors(); ?>
+		<?php HTMLPP_Admin_UI::print_flash( $notice ); ?>
 
-	<div class="htmlpp-content">
+		<div class="hp-titlebar">
+			<div>
+				<h1 class="hp-h1"><?php esc_html_e( 'Settings', 'html-page-publisher' ); ?></h1>
+				<p class="hp-sub"><?php esc_html_e( 'Addresses, page files and code for every page.', 'html-page-publisher' ); ?></p>
+			</div>
+		</div>
 
 		<?php
-		// Notices WordPress would print above the hero (update nag, other plugins'
-		// banners) print here; WordPress then moves standard ones after .wp-header-end.
-		HTMLPP_Admin::print_notices();
+		/**
+		 * Fires above the settings form, for an add-on's own card (a licence,
+		 * for example). Use your own form; this one posts to options.php.
+		 *
+		 * @since 1.8.0
+		 */
+		do_action( 'htmlpp_settings_before' );
 		?>
-		<div class="wp-header-end"></div>
 
-		<?php settings_errors(); ?>
-
-		<nav class="htmlpp-tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'html-page-publisher' ); ?>">
-			<?php foreach ( HTMLPP_Admin::settings_tabs() as $htmlpp_slug => $htmlpp_label ) : ?>
-				<a href="<?php echo esc_url( HTMLPP_Admin::settings_url( $htmlpp_slug ) ); ?>" class="htmlpp-tab<?php echo $htmlpp_slug === $tab ? ' is-active' : ''; ?>"<?php echo $htmlpp_slug === $tab ? ' aria-current="page"' : ''; ?>>
-					<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?php echo $htmlpp_tab_icon[ $htmlpp_slug ]; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed SVG markup defined above. ?></svg>
-					<?php echo esc_html( $htmlpp_label ); ?>
-					<?php if ( 'ai' === $htmlpp_slug && in_array( $htmlpp_ai_state, array( 'ready', 'setup' ), true ) ) : ?>
-						<span class="htmlpp-dot htmlpp-dot--<?php echo esc_attr( $htmlpp_ai_state ); ?>" aria-hidden="true"></span>
-					<?php endif; ?>
-				</a>
-			<?php endforeach; ?>
-		</nav>
-
-		<div class="htmlpp-tab-panel">
-			<?php require HTMLPP_PLUGIN_DIR . 'views/settings/' . $tab . '.php'; ?>
-		</div>
-
-	</div><!-- /.htmlpp-content -->
+		<form method="post" action="options.php" class="hp-settingsform" data-hp-settings>
+			<?php settings_fields( 'htmlpp_settings_group' ); ?>
+			<div class="hp-card hp-settings">
+				<?php
+				HTMLPP_Settings::render_sections( HTMLPP_Settings::PAGE_GENERAL, array( 'htmlpp_files_section' => $htmlpp_protect ) );
+				HTMLPP_Settings::render_sections( HTMLPP_Settings::PAGE_TRACKING );
+				?>
+			</div>
+			<div class="hp-savebar">
+				<span class="hp-muted"><?php esc_html_e( 'Changes apply to every page.', 'html-page-publisher' ); ?></span>
+				<button type="submit" class="hp-btn hp-btn--primary"><?php esc_html_e( 'Save settings', 'html-page-publisher' ); ?></button>
+			</div>
+		</form>
+	</div>
 </div>
