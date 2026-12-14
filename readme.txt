@@ -14,6 +14,8 @@ Publish HTML pages made with Claude or ChatGPT at a clean URL on your site, or l
 
 HTML Page Publisher lets you drop a standalone HTML file into WordPress and have it served as a landing page at a clean address such as `https://example.com/pages/spring-sale/`. No theme changes, no FTP, no page builder: the page is served exactly as designed.
 
+https://www.youtube.com/watch?v=0wulbNqgJjs
+
 It is built for the "I made this page with an AI tool, now how do I get it onto my site?" moment. Pages made with Claude (including Claude Design exports, which are cleaned up automatically) and ChatGPT work as they are, and so does any self-contained HTML page from Gemini or written by hand. (Tools that export React or Vite projects, such as v0 and Bolt, first need to be built or exported to static HTML.)
 
 Drop the file on **New page**, or paste its code: the plugin reads it, takes the address from the page's title, lists the images and files the page uses so you can add any that are missing, and shows you the page before it goes live. Once it's live, the pages list shows how many views it gets.
