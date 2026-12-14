@@ -45,6 +45,33 @@ class HTMLPP_Admin {
 	const REVIEW_DELAY = 3 * DAY_IN_SECONDS;
 
 	/**
+	 * Option: when this site updated to 1.9.0, which starts the "what's new"
+	 * notice. Only sites that update from an earlier version have it.
+	 */
+	const NEWS_OPTION = 'htmlpp_news_since';
+
+	/**
+	 * User meta key storing that the "what's new" notice was dismissed.
+	 */
+	const NEWS_META = 'htmlpp_news_notice';
+
+	/**
+	 * How long the "what's new" notice shows before it goes away by itself.
+	 */
+	const NEWS_DAYS = 30;
+
+	/**
+	 * User meta key storing the Pro tips state: 'off', or when each tip last
+	 * showed.
+	 */
+	const TIPS_META = 'htmlpp_pro_tips';
+
+	/**
+	 * Days before the same Pro tip shows again.
+	 */
+	const TIP_GAP_DAYS = 30;
+
+	/**
 	 * Hook suffixes (screen IDs) of the screens this class renders.
 	 *
 	 * @var string[]
@@ -76,6 +103,7 @@ class HTMLPP_Admin {
 		add_action( 'current_screen', array( $this, 'maybe_capture_notices' ) );
 		add_action( 'current_screen', array( $this, 'maybe_filter_footer' ) );
 		add_action( 'admin_notices', array( $this, 'maybe_review_notice' ) );
+		add_action( 'admin_notices', array( $this, 'maybe_news_notice' ) );
 		add_filter( 'plugin_row_meta', array( $this, 'plugin_row_meta' ), 10, 2 );
 		add_filter( 'plugin_action_links_' . plugin_basename( HTMLPP_PLUGIN_FILE ), array( $this, 'plugin_action_links' ) );
 		add_filter( 'site_status_tests', array( $this, 'site_status_tests' ) );
@@ -83,6 +111,8 @@ class HTMLPP_Admin {
 
 	/**
 	 * Build a Buy Me a Coffee donate URL with location-specific UTM tracking.
+	 *
+	 * @deprecated 1.9.0 The plugin no longer links to donations; kept for code that called it.
 	 *
 	 * @param string $content utm_content tag identifying click source.
 	 * @return string
@@ -254,10 +284,28 @@ class HTMLPP_Admin {
 			return;
 		}
 
+		// "What's new" notice dismissed (it also shows on the Dashboard).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified below.
+		if ( isset( $_GET['htmlpp_news'] ) ) {
+			check_admin_referer( 'htmlpp_news' );
+			update_user_meta( get_current_user_id(), self::NEWS_META, 'dismissed' );
+			wp_safe_redirect( remove_query_arg( array( 'htmlpp_news', '_wpnonce' ) ) );
+			exit;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen selector only; each action verifies its own nonce.
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
 		if ( ! in_array( $page, self::own_pages(), true ) ) {
 			return;
+		}
+
+		// Pro tips turned off.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified below.
+		if ( isset( $_GET['htmlpp_pro_tips'] ) ) {
+			check_admin_referer( 'htmlpp_pro_tips' );
+			update_user_meta( get_current_user_id(), self::TIPS_META, 'off' );
+			wp_safe_redirect( remove_query_arg( array( 'htmlpp_pro_tips', '_wpnonce' ) ) );
+			exit;
 		}
 
 		// Review-notice choices.
@@ -453,19 +501,7 @@ class HTMLPP_Admin {
 			return;
 		}
 
-		$stats = HTMLPP_Storage::page_stats();
-
-		// "Using the plugin since": the earlier of the install date and the
-		// oldest page, so someone upgrading with pages from 1.2.x is not made
-		// to wait as if they had just installed.
-		$first_use = (int) get_option( 'htmlpp_installed_at', 0 );
-		if ( $stats['oldest'] > 0 && ( 0 === $first_use || $stats['oldest'] < $first_use ) ) {
-			$first_use = $stats['oldest'];
-		}
-
-		$state = get_user_meta( get_current_user_id(), self::REVIEW_META, true );
-
-		if ( ! self::review_due( $stats['public'], $first_use, time(), $state ) ) {
+		if ( ! $this->review_notice_due( HTMLPP_Storage::page_stats() ) ) {
 			return;
 		}
 
@@ -489,6 +525,26 @@ class HTMLPP_Admin {
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Whether the review request is due for the current user.
+	 *
+	 * @param array $stats HTMLPP_Storage::page_stats().
+	 * @return bool
+	 */
+	private function review_notice_due( array $stats ) {
+		// "Using the plugin since": the earlier of the install date and the
+		// oldest page, so someone upgrading with pages from 1.2.x is not made
+		// to wait as if they had just installed.
+		$first_use = (int) get_option( 'htmlpp_installed_at', 0 );
+		if ( $stats['oldest'] > 0 && ( 0 === $first_use || $stats['oldest'] < $first_use ) ) {
+			$first_use = $stats['oldest'];
+		}
+
+		$state = get_user_meta( get_current_user_id(), self::REVIEW_META, true );
+
+		return self::review_due( $stats['public'], $first_use, time(), $state );
 	}
 
 	/**
@@ -518,6 +574,147 @@ class HTMLPP_Admin {
 			return false;
 		}
 		return true;
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| What's new (1.9.0)
+	|--------------------------------------------------------------------------
+	*/
+
+	/**
+	 * One notice, for sites that updated to 1.9.0: pages now show their
+	 * views, and Pro exists. On the Dashboard and the pages list, for 30 days
+	 * at most, only on sites with a live page, and never again once
+	 * dismissed. Never next to the review request, and never with Pro active.
+	 */
+	public function maybe_news_notice() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! current_user_can( HTMLPP_Plugin::capability() ) ) {
+			return;
+		}
+		$on_list = 'toplevel_page_' . self::PAGE_SLUG === $screen->id && ! $this->is_edit_request();
+		if ( 'dashboard' !== $screen->id && ! $on_list ) {
+			return;
+		}
+
+		$stats = HTMLPP_Storage::page_stats();
+		$due   = self::news_due(
+			(int) get_option( self::NEWS_OPTION, 0 ),
+			time(),
+			$stats['public'],
+			get_user_meta( get_current_user_id(), self::NEWS_META, true ),
+			/** This filter is documented in includes/class-htmlpp-admin-ui.php */
+			(bool) apply_filters( 'htmlpp_show_pro_link', true )
+		);
+		if ( ! $due || ( $on_list && $this->review_notice_due( $stats ) ) ) {
+			return;
+		}
+
+		$dismiss = wp_nonce_url( add_query_arg( 'htmlpp_news', 'dismiss' ), 'htmlpp_news' );
+		$pro     = HTMLPP_Admin_UI::pro_url( $on_list ? 'news-list' : 'news-dashboard' );
+		$title   = HTMLPP_Views::enabled()
+			? __( 'HTML Page Publisher now shows how many views each page gets.', 'html-page-publisher' )
+			: __( 'New for HTML Page Publisher: Pro.', 'html-page-publisher' );
+		$body    = __( 'Want to know which version of a page works better? HTML Page Publisher Pro adds A/B tests, visitor sources, scheduling and password pages. Everything you use today stays free.', 'html-page-publisher' );
+
+		// The Dashboard doesn't load the plugin's stylesheet: a few rules give
+		// the notice the same card look as on the plugin's own screens.
+		if ( ! $on_list ) {
+			echo '<style>.htmlpp-news-notice.notice{display:flex;align-items:center;gap:16px;padding:12px 16px;margin:16px 0;background:#fff;border:1px solid #dcdcde;border-radius:10px;box-shadow:none}.htmlpp-news-notice .hp-review__text{flex:1;min-width:0;margin:0;color:#3c434a}.htmlpp-news-notice .hp-review__text strong{color:#1d2327}.htmlpp-news-notice .hp-review__actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.htmlpp-news-notice .hp-review__actions .button{margin:0}.htmlpp-news-notice svg{flex:none}@media (max-width:782px){.htmlpp-news-notice.notice{flex-wrap:wrap}}</style>';
+		}
+		?>
+		<div class="notice htmlpp-news-notice hp-review">
+			<?php echo HTMLPP_Admin_UI::app_icon( 32 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?>
+			<p class="hp-review__text"><strong><?php echo esc_html( $title ); ?></strong> <?php echo esc_html( $body ); ?></p>
+			<div class="hp-review__actions">
+				<a class="<?php echo $on_list ? 'hp-btn hp-btn--secondary hp-btn--sm' : 'button'; ?>" href="<?php echo esc_url( $pro ); ?>" target="_blank" rel="noopener">
+					<?php esc_html_e( 'See what Pro adds', 'html-page-publisher' ); ?>
+					<span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'html-page-publisher' ); ?></span>
+				</a>
+				<?php if ( ! $on_list ) : ?>
+					<a href="<?php echo esc_url( self::list_url() ); ?>"><?php esc_html_e( 'Your pages', 'html-page-publisher' ); ?></a>
+				<?php endif; ?>
+				<a class="hp-link-quiet" href="<?php echo esc_url( $dismiss ); ?>"><?php esc_html_e( 'Dismiss', 'html-page-publisher' ); ?></a>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Whether the "what's new" notice should show.
+	 *
+	 * @param int   $since        When the site updated to 1.9.0 (0: it didn't; a new install).
+	 * @param int   $now          Current timestamp.
+	 * @param int   $public_pages Live pages.
+	 * @param mixed $state        The user's stored choice: '' or 'dismissed'.
+	 * @param bool  $pro_link     Whether links to Pro show (false once Pro is active).
+	 * @return bool
+	 */
+	public static function news_due( $since, $now, $public_pages, $state, $pro_link ) {
+		if ( ! $pro_link || (int) $since <= 0 || (int) $public_pages < 1 || 'dismissed' === $state ) {
+			return false;
+		}
+		return (int) $now - (int) $since < self::NEWS_DAYS * DAY_IN_SECONDS;
+	}
+
+	/*
+	|--------------------------------------------------------------------------
+	| Pro tips
+	|--------------------------------------------------------------------------
+	*/
+
+	/**
+	 * Whether a Pro tip may show: tips aren't turned off, and this one
+	 * hasn't shown in the last TIP_GAP_DAYS.
+	 *
+	 * @param mixed  $state 'off', or tip => last shown timestamp.
+	 * @param string $tip   Tip key.
+	 * @param int    $now   Current timestamp.
+	 * @return bool
+	 */
+	public static function tip_due( $state, $tip, $now ) {
+		if ( 'off' === $state ) {
+			return false;
+		}
+		$last = is_array( $state ) && isset( $state[ $tip ] ) ? (int) $state[ $tip ] : 0;
+		return (int) $now - $last >= self::TIP_GAP_DAYS * DAY_IN_SECONDS;
+	}
+
+	/**
+	 * The line under a notice suggesting the Pro feature that fits what the
+	 * user just did, if it's due; records that it showed.
+	 *
+	 * @param string $tip ab (after Duplicate) or schedule (after switching to Draft).
+	 * @return string HTML, or '' when no tip shows.
+	 */
+	public static function pro_tip( $tip ) {
+		$tips = array(
+			'ab'       => __( 'Making a second version to compare? HTML Page Publisher Pro sends visitors to both and tells you which one works better.', 'html-page-publisher' ),
+			'schedule' => __( 'Taking a page down for a while? With HTML Page Publisher Pro you can set when a page goes live and when it ends.', 'html-page-publisher' ),
+		);
+		/** This filter is documented in includes/class-htmlpp-admin-ui.php */
+		if ( ! isset( $tips[ $tip ] ) || ! apply_filters( 'htmlpp_show_pro_link', true ) ) {
+			return '';
+		}
+		$user  = get_current_user_id();
+		$state = get_user_meta( $user, self::TIPS_META, true );
+		if ( ! self::tip_due( $state, $tip, time() ) ) {
+			return '';
+		}
+		$state         = is_array( $state ) ? $state : array();
+		$state[ $tip ] = time();
+		update_user_meta( $user, self::TIPS_META, $state );
+
+		return sprintf(
+			'<p class="hp-notice__tip">%1$s <a href="%2$s" target="_blank" rel="noopener">%3$s<span class="screen-reader-text"> %4$s</span></a><a class="hp-link-quiet" href="%5$s">%6$s</a></p>',
+			esc_html( $tips[ $tip ] ),
+			esc_url( HTMLPP_Admin_UI::pro_url( 'tip-' . $tip ) ),
+			esc_html__( 'See how', 'html-page-publisher' ),
+			esc_html__( '(opens in a new tab)', 'html-page-publisher' ),
+			esc_url( wp_nonce_url( add_query_arg( 'htmlpp_pro_tips', 'off' ), 'htmlpp_pro_tips' ) ),
+			esc_html__( 'Don’t show tips about Pro', 'html-page-publisher' )
+		);
 	}
 
 	/**
@@ -620,7 +817,6 @@ class HTMLPP_Admin {
 	private function register_help_tabs( $screen ) {
 		$base_url    = HTMLPP_Storage::public_page_url( 'your-slug' );
 		$storage     = ltrim( wp_make_link_relative( HTMLPP_Storage::base_url() ), '/' );
-		$donate_url  = self::donate_url( 'help-tab-donate' );
 		$support_url = self::support_url( 'help-tab-support' );
 
 		$screen->add_help_tab(
@@ -693,9 +889,9 @@ class HTMLPP_Admin {
 					'<li>' . esc_html__( 'Any error messages or screenshots', 'html-page-publisher' ) . '</li>' .
 					'</ul>' .
 					'<p>' . sprintf(
-						/* translators: 1: opening <a> for donate link, 2: closing </a> */
-						esc_html__( 'Enjoying the plugin? Consider %1$sbuying me a coffee%2$s. It keeps the project going.', 'html-page-publisher' ),
-						'<a href="' . esc_url( $donate_url ) . '" target="_blank" rel="noopener">',
+						/* translators: 1: opening <a> for the review link, 2: closing </a> */
+						esc_html__( 'Enjoying the plugin? %1$sA review on WordPress.org%2$s helps other people find it.', 'html-page-publisher' ),
+						'<a href="' . esc_url( self::REVIEW_URL ) . '" target="_blank" rel="noopener">',
 						'</a>'
 					) . '</p>',
 			)
@@ -706,12 +902,12 @@ class HTMLPP_Admin {
 			'<p><a href="https://wordpress.org/plugins/html-page-publisher/" target="_blank" rel="noopener">' . esc_html__( 'Plugin homepage', 'html-page-publisher' ) . '</a></p>' .
 			'<p><a href="https://wordpress.org/support/plugin/html-page-publisher/" target="_blank" rel="noopener">' . esc_html__( 'Community forum', 'html-page-publisher' ) . '</a></p>' .
 			'<p><a href="' . esc_url( self::support_url( 'help-sidebar-support' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Contact support', 'html-page-publisher' ) . '</a></p>' .
-			'<p><a href="' . esc_url( self::donate_url( 'help-sidebar-donate' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Donate ☕', 'html-page-publisher' ) . '</a></p>'
+			'<p><a href="' . esc_url( self::REVIEW_URL ) . '" target="_blank" rel="noopener">' . esc_html__( 'Leave a review', 'html-page-publisher' ) . '</a></p>'
 		);
 	}
 
 	/**
-	 * Left-side admin footer text — attribution + support + donate.
+	 * Left-side admin footer text — attribution, support and a review link.
 	 *
 	 * @param string $text Default footer text.
 	 * @return string
@@ -727,18 +923,18 @@ class HTMLPP_Admin {
 			esc_url( self::support_url( 'admin-footer-support' ) ),
 			esc_html__( 'Contact support', 'html-page-publisher' )
 		);
-		$donate_link  = sprintf(
-			'<a class="htmlpp-footer-donate" href="%s" target="_blank" rel="noopener">%s</a>',
-			esc_url( self::donate_url( 'admin-footer-donate' ) ),
-			esc_html__( 'Donate', 'html-page-publisher' )
+		$review_link  = sprintf(
+			'<a class="htmlpp-footer-review" href="%s" target="_blank" rel="noopener">%s</a>',
+			esc_url( self::REVIEW_URL ),
+			esc_html__( 'Leave a review', 'html-page-publisher' )
 		);
 
 		return sprintf(
-			/* translators: 1: author link (Hossein Karami), 2: support email link, 3: donate link */
+			/* translators: 1: author link (Hossein Karami), 2: support link, 3: review link */
 			__( 'HTML Page Publisher plugin developed by %1$s. Need help? %2$s. Enjoying the plugin? %3$s.', 'html-page-publisher' ),
 			$author_link,
 			$support_link,
-			$donate_link
+			$review_link
 		);
 	}
 
@@ -757,7 +953,7 @@ class HTMLPP_Admin {
 	}
 
 	/**
-	 * Add Settings + Donate links to the plugin's action-links row.
+	 * Add Settings and Get Pro to the plugin's action links.
 	 *
 	 * @param array $links Existing action links.
 	 * @return array
@@ -768,18 +964,21 @@ class HTMLPP_Admin {
 			esc_url( self::settings_url() ),
 			esc_html__( 'Settings', 'html-page-publisher' )
 		);
-		$donate   = sprintf(
-			'<a href="%s" target="_blank" rel="noopener" style="color:#b45309;font-weight:600;">%s</a>',
-			esc_url( self::donate_url( 'plugin-action-donate' ) ),
-			esc_html__( 'Donate', 'html-page-publisher' )
-		);
 		array_unshift( $links, $settings );
-		$links['htmlpp-donate'] = $donate;
+		/** This filter is documented in includes/class-htmlpp-admin-ui.php */
+		if ( apply_filters( 'htmlpp_show_pro_link', true ) ) {
+			$links['htmlpp-pro'] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener" style="color:#2d46ff;font-weight:600;">%s<span class="screen-reader-text"> %s</span></a>',
+				esc_url( HTMLPP_Admin_UI::pro_url( 'plugin-action' ) ),
+				esc_html__( 'Get Pro', 'html-page-publisher' ),
+				esc_html__( '(opens in a new tab)', 'html-page-publisher' )
+			);
+		}
 		return $links;
 	}
 
 	/**
-	 * Add Support link to this plugin's row in the WP plugins list.
+	 * Add a Support link to this plugin's row in the WP plugins list.
 	 *
 	 * @param array  $links Existing meta links.
 	 * @param string $file  Plugin file path being filtered.
@@ -1022,6 +1221,9 @@ class HTMLPP_Admin {
 				'zipSummary'  => __( 'index.html and %1$d files, %2$s', 'html-page-publisher' ),
 				/* translators: %s: file size, e.g. 48 KB */
 				'htmlSummary' => __( 'HTML file, %s', 'html-page-publisher' ),
+				'pasteEmpty'  => __( 'Paste the page’s HTML code first.', 'html-page-publisher' ),
+				'pasteFailed' => __( 'This browser can’t use pasted code. Save it as an .html file and upload that instead.', 'html-page-publisher' ),
+				'pastedName'  => __( 'Pasted code', 'html-page-publisher' ),
 				'missing'     => __( 'Missing', 'html-page-publisher' ),
 				'added'       => __( 'Added', 'html-page-publisher' ),
 				/* translators: %s: file name, e.g. lamp.png */

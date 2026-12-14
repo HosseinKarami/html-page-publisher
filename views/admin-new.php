@@ -196,6 +196,15 @@ $htmlpp_prefix = $address[0];
 								<button type="button" class="hp-link" data-hp-filechange><?php esc_html_e( 'Change', 'html-page-publisher' ); ?></button>
 							</div>
 							<p class="hp-help hp-help--error" data-hp-fileerror role="alert" hidden></p>
+							<button type="button" class="hp-link hp-pastetoggle" data-hp-pastetoggle aria-expanded="false" aria-controls="hp-paste"><?php esc_html_e( 'Or paste the HTML code', 'html-page-publisher' ); ?></button>
+							<div class="hp-paste" id="hp-paste" data-hp-paste hidden>
+								<label class="screen-reader-text" for="hp-paste-code"><?php esc_html_e( 'HTML code', 'html-page-publisher' ); ?></label>
+								<textarea id="hp-paste-code" class="hp-input hp-input--code" rows="8" spellcheck="false" autocomplete="off" placeholder="<!DOCTYPE html>" data-hp-pastecode></textarea>
+								<div class="hp-paste__actions">
+									<button type="button" class="hp-btn hp-btn--secondary hp-btn--sm" data-hp-pasteuse><?php esc_html_e( 'Use this code', 'html-page-publisher' ); ?></button>
+									<button type="button" class="hp-link-quiet" data-hp-pastecancel><?php esc_html_e( 'Cancel', 'html-page-publisher' ); ?></button>
+								</div>
+							</div>
 							<?php if ( ! $zip_ok ) : ?>
 								<p class="hp-help"><?php esc_html_e( 'ZIP bundles need PHP’s ZipArchive extension, which this server doesn’t have. Upload the HTML, then add its files from the page’s Files tab.', 'html-page-publisher' ); ?></p>
 							<?php endif; ?>

@@ -105,8 +105,15 @@ class SettingsTest extends TestCase {
 			'canonical'      => true,
 			'ai_enabled'     => false,
 			'file_delivery'  => 'uploads',
+			'count_views'    => false,
 		);
 		$this->assertSame( $full, $this->settings->sanitize( $full ) );
+	}
+
+	public function test_view_counting_is_on_unless_switched_off() {
+		$this->assertTrue( $this->settings->sanitize( array( 'url_prefix' => 'pages' ) )['count_views'] );
+		$this->assertFalse( $this->settings->sanitize( array( 'count_views' => '0' ) )['count_views'] );
+		$this->assertTrue( $this->settings->sanitize( array( 'count_views' => '1' ) )['count_views'] );
 	}
 
 	public function test_ai_is_on_unless_switched_off() {

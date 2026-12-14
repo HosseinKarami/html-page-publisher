@@ -2126,6 +2126,27 @@ tr:hover .hp-thumb__fold {
 	border-color: var(--hp-ink-400);
 }
 
+.hp .hp-pastetoggle {
+	margin-top: 10px;
+	font-size: 13px;
+}
+
+.hp-paste {
+	margin-top: 10px;
+}
+
+.hp-paste[hidden],
+.hp .hp-pastetoggle[hidden] {
+	display: none;
+}
+
+.hp-paste__actions {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin-top: 10px;
+}
+
 .hp-filedrop.is-over,
 .hp-filedrop:focus-within {
 	background: var(--hp-blue-50);
@@ -3128,6 +3149,94 @@ tr:hover .hp-thumb__fold {
 
 .hp .hp-prorow:hover {
 	color: var(--hp-blue-600);
+}
+
+/* Views (sidebar and pages list). */
+.hp-views__total {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin: 0 0 10px;
+	color: var(--hp-ink-600);
+	font-size: 13px;
+}
+
+.hp-views__num {
+	font: 600 26px/1 var(--hp-font);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+	color: var(--hp-ink-950);
+}
+
+.hp-views__bars {
+	display: block;
+	width: 100%;
+	height: 32px;
+	margin: 0 0 8px;
+}
+
+.hp-views__bar {
+	fill: var(--hp-blue-500);
+}
+
+.hp-views__bar.is-zero {
+	fill: var(--hp-ink-200);
+}
+
+.hp-views__bar:hover {
+	fill: var(--hp-blue-700);
+}
+
+.hp .hp-views__pro {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 12px 0 0;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.hp .hp-views__pro a {
+	flex: 1;
+	color: var(--hp-ink-700);
+	text-decoration: none;
+}
+
+.hp .hp-views__pro a:hover {
+	color: var(--hp-blue-600);
+	text-decoration: underline;
+}
+
+.hp-col-views {
+	width: 110px;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.hp-num {
+	font-variant-numeric: tabular-nums;
+	color: var(--hp-ink-900);
+}
+
+/* A tip about Pro under a notice. */
+.hp .hp-notice__tip {
+	margin: 6px 0 0;
+	color: var(--hp-ink-600);
+}
+
+.hp .hp-notice__tip a {
+	color: var(--hp-blue-600);
+}
+
+.hp .hp-notice__tip .hp-link-quiet {
+	margin-left: 10px;
+	font-size: 12.5px;
+	font-weight: 400;
+	color: var(--hp-ink-500);
+}
+
+.hp .hp-notice__tip .hp-link-quiet:hover {
+	color: var(--hp-ink-800);
 }
 
 /* ------------------------------------------------------------ dialogs */

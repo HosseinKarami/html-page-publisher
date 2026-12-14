@@ -533,6 +533,48 @@ ksort( $htmlpp_folders );
 						<?php endif; ?>
 					</fieldset>
 
+					<?php if ( HTMLPP_Views::show() ) : ?>
+						<?php
+						$htmlpp_series = HTMLPP_Views::series( $slug, 30 );
+						$htmlpp_month  = HTMLPP_Views::sum_last( $htmlpp_series, 30 );
+						?>
+						<div class="hp-sidesec hp-views">
+							<p class="hp-sidesec__title"><?php esc_html_e( 'Views', 'html-page-publisher' ); ?></p>
+							<?php if ( 0 === $htmlpp_month && ! $public ) : ?>
+								<p class="hp-help"><?php esc_html_e( 'Counting starts when the page is live.', 'html-page-publisher' ); ?></p>
+							<?php else : ?>
+								<p class="hp-views__total">
+									<span class="hp-views__num"><?php echo esc_html( number_format_i18n( $htmlpp_month ) ); ?></span>
+									<span><?php esc_html_e( 'in the last 30 days', 'html-page-publisher' ); ?></span>
+								</p>
+								<?php echo HTMLPP_Admin_UI::views_bars( $htmlpp_series ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts. ?>
+								<p class="hp-help">
+									<?php
+									if ( 0 === $htmlpp_month ) {
+										esc_html_e( 'No views yet. Your own visits while logged in aren’t counted.', 'html-page-publisher' );
+									} else {
+										echo esc_html(
+											sprintf(
+												/* translators: 1: views in the last 7 days, 2: views today */
+												__( 'Last 7 days: %1$s · Today: %2$s', 'html-page-publisher' ),
+												number_format_i18n( HTMLPP_Views::sum_last( $htmlpp_series, 7 ) ),
+												number_format_i18n( HTMLPP_Views::sum_last( $htmlpp_series, 1 ) )
+											)
+										);
+									}
+									?>
+								</p>
+							<?php endif; ?>
+							<?php /** This filter is documented in includes/class-htmlpp-admin-ui.php */ ?>
+							<?php if ( $htmlpp_month > 0 && apply_filters( 'htmlpp_show_pro_link', true ) ) : ?>
+								<p class="hp-views__pro">
+									<a href="<?php echo esc_url( HTMLPP_Admin_UI::pro_url( 'editor-views' ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See where visitors come from and which version works better', 'html-page-publisher' ); ?><span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'html-page-publisher' ); ?></span></a>
+									<span class="hp-badge hp-badge--pro">Pro</span>
+								</p>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
+
 					<fieldset class="hp-sidesec">
 						<legend class="hp-sidesec__title"><?php esc_html_e( 'Address', 'html-page-publisher' ); ?></legend>
 						<label class="hp-option">

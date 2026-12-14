@@ -217,7 +217,9 @@ Building your own? Start with the [PHP API](#php-api) and [Hooks](#hooks).
 | `htmlpp_svg_max_bytes` / `htmlpp_svg_csp` | filter | SVG size limit / Content-Security-Policy sent with every SVG |
 | `htmlpp_register_abilities` | filter | Return `false` to register no abilities (WordPress 6.9+) |
 | `htmlpp_abilities_public` | filter | Whether an ability is offered to MCP and REST clients; `( $public, $name )` |
-| `htmlpp_show_pro_link` | filter | Return `false` to hide the Get Pro link in the plugin's header |
+| `htmlpp_show_pro_link` | filter | Return `false` to hide every link and tip about Pro (header, Plugins screen, editor, notices) |
+| `htmlpp_show_view_count` | filter | Return `false` to hide the free view counts in the pages list and editor (counting continues); off by default when Pro's stats are active |
+| `htmlpp_count_view` | filter | Whether a request counts as a page view; `( $counts, $slug )` |
 | `htmlpp_page_source` | filter | A page's own HTML before anything is added to it (link preview tags, site-wide code), e.g. to serve an A/B variant; `( $html, $slug, $meta, $preview )` |
 | `htmlpp_page_is_public` | filter | Hide a live page from visitors for now (it behaves like a draft) without changing its saved status; `( $public, $meta )` |
 | `htmlpp_editor_tabs` / `htmlpp_editor_panels` | filter / action | Add a tab to the page editor and draw its `<section class="hp-panel" data-hp-panel="key">` |

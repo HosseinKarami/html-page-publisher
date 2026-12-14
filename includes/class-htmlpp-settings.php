@@ -56,6 +56,7 @@ class HTMLPP_Settings {
 			'canonical'      => true,
 			'ai_enabled'     => true,
 			'file_delivery'  => 'auto',
+			'count_views'    => true,
 		);
 		$saved    = get_option( self::OPTION, array() );
 		return wp_parse_args( (array) $saved, $defaults );
@@ -139,6 +140,17 @@ class HTMLPP_Settings {
 			array( 'label_for' => 'htmlpp-footer_snippet' )
 		);
 
+		add_settings_section( 'htmlpp_views_section', __( 'Page views', 'html-page-publisher' ), null, self::PAGE_TRACKING );
+
+		add_settings_field(
+			'count_views',
+			__( 'Count page views', 'html-page-publisher' ),
+			array( $this, 'field_count_views' ),
+			self::PAGE_TRACKING,
+			'htmlpp_views_section',
+			array( 'hide_title' => true )
+		);
+
 		add_settings_section( 'htmlpp_seo_section', __( 'Search engines', 'html-page-publisher' ), null, self::PAGE_TRACKING );
 
 		add_settings_field(
@@ -165,6 +177,8 @@ class HTMLPP_Settings {
 				return __( 'How a page’s own CSS, JavaScript and images reach visitors.', 'html-page-publisher' );
 			case 'htmlpp_snippets_section':
 				return __( 'Analytics (GA4, GTM, Meta Pixel), fonts, a consent banner or a chat widget, added to every published page. A page can leave them out in its own settings.', 'html-page-publisher' );
+			case 'htmlpp_views_section':
+				return __( 'A simple count per page, shown in the pages list and the editor.', 'html-page-publisher' );
 			case 'htmlpp_seo_section':
 				return __( 'How search engines see your pages.', 'html-page-publisher' );
 		}
@@ -281,6 +295,23 @@ class HTMLPP_Settings {
 	}
 
 	/**
+	 * Page views toggle.
+	 */
+	public function field_count_views() {
+		$settings = self::get_settings();
+		?>
+		<input type="hidden" name="<?php echo esc_attr( self::OPTION ); ?>[count_views]" value="0" />
+		<label class="hp-switchrow">
+			<span class="hp-switchrow__text">
+				<span><?php esc_html_e( 'Count how many times each page is opened', 'html-page-publisher' ); ?></span>
+				<span class="hp-help"><?php esc_html_e( 'Counted on this site: no cookies, nothing sent anywhere, and nothing about visitors is stored, only the number. Bots, link previews and your own visits while logged in aren’t counted.', 'html-page-publisher' ); ?></span>
+			</span>
+			<input type="checkbox" class="hp-switch" role="switch" name="<?php echo esc_attr( self::OPTION ); ?>[count_views]" value="1" <?php checked( ! empty( $settings['count_views'] ) ); ?> />
+		</label>
+		<?php
+	}
+
+	/**
 	 * Sanitize submitted settings.
 	 *
 	 * Each Settings tab submits only its own fields, so anything missing from
@@ -315,7 +346,7 @@ class HTMLPP_Settings {
 			$out[ $key ] = trim( $raw );
 		}
 
-		foreach ( array( 'canonical', 'ai_enabled' ) as $key ) {
+		foreach ( array( 'canonical', 'ai_enabled', 'count_views' ) as $key ) {
 			if ( array_key_exists( $key, $input ) ) {
 				$out[ $key ] = ! empty( $input[ $key ] );
 			}
