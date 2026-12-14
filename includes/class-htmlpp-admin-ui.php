@@ -203,6 +203,60 @@ class HTMLPP_Admin_UI {
 	}
 
 	/**
+	 * A small bar chart of views per day, for the editor's sidebar. Each bar
+	 * names its day and count on hover; a screen reader gets one summary.
+	 *
+	 * @param array $series Y-m-d => views, oldest first.
+	 * @return string SVG markup.
+	 */
+	public static function views_bars( array $series ) {
+		$count = count( $series );
+		if ( 0 === $count ) {
+			return '';
+		}
+		$max    = max( 1, (int) max( $series ) );
+		$width  = 4;
+		$gap    = 1;
+		$height = 32;
+		$total  = $count * ( $width + $gap ) - $gap;
+		$bars   = '';
+		$i      = 0;
+		foreach ( $series as $day => $views ) {
+			$views = (int) $views;
+			$h     = $views > 0 ? max( 2, round( $views / $max * $height, 1 ) ) : 1;
+			$label = sprintf(
+				/* translators: 1: date, 2: number of views */
+				_n( '%1$s: %2$s view', '%1$s: %2$s views', $views, 'html-page-publisher' ),
+				wp_date( get_option( 'date_format' ), strtotime( $day . ' 12:00:00' ) ),
+				number_format_i18n( $views )
+			);
+			$bars .= sprintf(
+				'<rect x="%1$d" y="%2$s" width="%3$d" height="%4$s" rx="1" class="%5$s"><title>%6$s</title></rect>',
+				$i * ( $width + $gap ),
+				$height - $h,
+				$width,
+				$h,
+				$views > 0 ? 'hp-views__bar' : 'hp-views__bar is-zero',
+				esc_html( $label )
+			);
+			++$i;
+		}
+		return sprintf(
+			'<svg class="hp-views__bars" viewBox="0 0 %1$d %2$d" preserveAspectRatio="none" role="img" aria-label="%3$s">%4$s</svg>',
+			$total,
+			$height,
+			esc_attr(
+				sprintf(
+					/* translators: %d: number of days */
+					__( 'Views per day over the last %d days', 'html-page-publisher' ),
+					$count
+				)
+			),
+			$bars
+		);
+	}
+
+	/**
 	 * Link to HTML Page Publisher Pro, tagged with where it was clicked.
 	 *
 	 * @param string $content utm_content.
@@ -278,7 +332,9 @@ class HTMLPP_Admin_UI {
 		);
 		$tone  = isset( $tones[ $notice['type'] ] ) ? $tones[ $notice['type'] ] : 'error';
 		$body  = ! empty( $notice['raw_html'] ) ? wp_kses_post( $notice['message'] ) : esc_html( $notice['message'] );
-		echo self::notice( $tone, '<p>' . $body . '</p>', '', array( 'dismiss' => true ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
+		// A tip about the Pro feature that fits what was just done.
+		$tip = ! empty( $notice['pro_tip'] ) && 'ok' === $tone ? HTMLPP_Admin::pro_tip( (string) $notice['pro_tip'] ) : '';
+		echo self::notice( $tone, '<p>' . $body . '</p>' . $tip, '', array( 'dismiss' => true ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts.
 	}
 
 	/**

@@ -528,6 +528,7 @@ class HTMLPP_Uploader {
 				$result['slug']
 			),
 			'slug'    => $result['slug'],
+			'pro_tip' => 'ab',
 		);
 	}
 
@@ -549,6 +550,7 @@ class HTMLPP_Uploader {
 		}
 
 		$messages = array();
+		$tip      = '';
 
 		// 1. The HTML, only when it differs from what is saved. Browsers send
 		// textarea line endings as CRLF, so compare without them.
@@ -634,6 +636,9 @@ class HTMLPP_Uploader {
 				$messages[] = 'draft' === $after['status']
 					? __( 'It’s a draft now: only administrators and people with the preview link can see it.', 'html-page-publisher' )
 					: __( 'It’s live now.', 'html-page-publisher' );
+				if ( 'draft' === $after['status'] ) {
+					$tip = 'schedule';
+				}
 			}
 		}
 
@@ -657,11 +662,15 @@ class HTMLPP_Uploader {
 			$messages[] = __( 'Changes saved.', 'html-page-publisher' );
 		}
 
-		return array(
+		$notice = array(
 			'type'    => 'success',
 			'message' => implode( ' ', array_unique( $messages ) ),
 			'slug'    => $slug,
 		);
+		if ( '' !== $tip ) {
+			$notice['pro_tip'] = $tip;
+		}
+		return $notice;
 	}
 
 	/**

@@ -711,6 +711,9 @@
 			state = { html: '', files: {}, refs: [], added: {}, token: state.token + 1 };
 			card.hidden = true;
 			drop.hidden = false;
+			if ( pasteToggle ) {
+				pasteToggle.hidden = false;
+			}
 			refsBox.hidden = true;
 			refList.innerHTML = '';
 			frame.hidden = true;
@@ -742,6 +745,10 @@
 			} );
 			card.hidden = false;
 			drop.hidden = true;
+			if ( pasteToggle ) {
+				pasteToggle.hidden = true;
+				pasteBox.hidden = true;
+			}
 			chip.textContent = isZip ? 'ZIP' : 'HTML';
 			chip.className = 'hp-chip ' + ( isZip ? 'hp-chip--zip' : 'hp-chip--html' );
 			nameEl.textContent = file.name;
@@ -814,6 +821,49 @@
 		if ( change ) {
 			change.addEventListener( 'click', function () {
 				input.click();
+			} );
+		}
+
+		/* Pasted code: becomes an index.html file, so it goes through the same steps as one. */
+		var pasteToggle = $( '[data-hp-pastetoggle]', form );
+		var pasteBox = $( '[data-hp-paste]', form );
+		var pasteCode = $( '[data-hp-pastecode]', form );
+		function showPaste( open ) {
+			pasteBox.hidden = ! open;
+			pasteToggle.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+			if ( open ) {
+				pasteCode.focus();
+			}
+		}
+		if ( pasteToggle && pasteBox && pasteCode ) {
+			pasteToggle.addEventListener( 'click', function () {
+				showPaste( pasteBox.hidden );
+			} );
+			$( '[data-hp-pastecancel]', form ).addEventListener( 'click', function () {
+				showPaste( false );
+				pasteToggle.focus();
+			} );
+			$( '[data-hp-pasteuse]', form ).addEventListener( 'click', function () {
+				var code = pasteCode.value.trim();
+				if ( ! /<[a-z!]/i.test( code ) ) {
+					showError( L.pasteEmpty || '' );
+					pasteCode.focus();
+					return;
+				}
+				var file;
+				try {
+					file = new File( [ code ], 'index.html', { type: 'text/html' } );
+				} catch ( _e ) {
+					file = null;
+				}
+				if ( ! file || ! setInputFiles( input, [ file ] ) ) {
+					showError( L.pasteFailed || '' );
+					return;
+				}
+				showPaste( false );
+				pasteToggle.hidden = true;
+				handleFile( file );
+				nameEl.textContent = L.pastedName || file.name;
 			} );
 		}
 

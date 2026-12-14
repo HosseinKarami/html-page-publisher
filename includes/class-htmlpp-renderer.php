@@ -1136,6 +1136,12 @@ class HTMLPP_Renderer {
 		}
 		$html = self::decorate_page( $html, $slug, $meta, $settings, $preview, $base_url, $delivery );
 
+		// A page load, before any 304: a browser that revalidates its copy
+		// is still someone opening the page.
+		if ( ! $preview ) {
+			HTMLPP_Views::maybe_count( $slug );
+		}
+
 		$mtime = (int) filemtime( $file );
 		// The final output (snippets, filters, canonical) is what the client
 		// caches, so hash exactly that.

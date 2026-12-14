@@ -1,11 +1,10 @@
 === HTML Page Publisher – Publish AI Landing Pages from Claude & ChatGPT ===
 Contributors: hosseinkarami
-Donate link: https://buymeacoffee.com/hosseinkarami?utm_source=wordpress.org&utm_medium=plugin-page&utm_campaign=donate&utm_content=readme-donate
 Tags: landing page, claude, claude design, ai, mcp
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,13 +16,14 @@ HTML Page Publisher lets you drop a standalone HTML file into WordPress and have
 
 It is built for the "I made this page with an AI tool, now how do I get it onto my site?" moment. Pages made with Claude (including Claude Design exports, which are cleaned up automatically) and ChatGPT work as they are, and so does any self-contained HTML page from Gemini or written by hand. (Tools that export React or Vite projects, such as v0 and Bolt, first need to be built or exported to static HTML.)
 
-Drop the file on **New page**: the plugin reads it, takes the address from the page's title, lists the images and files the page uses so you can add any that are missing, and shows you the page before it goes live.
+Drop the file on **New page**, or paste its code: the plugin reads it, takes the address from the page's title, lists the images and files the page uses so you can add any that are missing, and shows you the page before it goes live. Once it's live, the pages list shows how many views it gets.
 
 Your AI assistant can also do the publishing. On WordPress 6.9 or later, with an MCP plugin such as the official MCP Adapter, ask Claude or ChatGPT to "publish this page on my site at /spring-promo/" and it does, then changes the headline when you ask, and can undo its changes from the page's history.
 
 **Key features**
 
-* **Publish in one screen**: drop an HTML file or a ZIP of its folder, check the address (it comes from the page title) and see the page before it goes live. Files the page uses that weren't included are listed, and you can add each one before publishing
+* **Publish in one screen**: drop an HTML file or a ZIP of its folder, or paste the code, check the address (it comes from the page title) and see the page before it goes live. Files the page uses that weren't included are listed, and you can add each one before publishing
+* **Page views**: see how many times each page was opened in the last 30 days, in the pages list and the editor, without cookies or outside services. Bots, link previews and your own visits aren't counted
 * **See who changed what**: every version of a page says who made it (you, an upload, an AI assistant such as Claude Code, the REST API or WP-CLI) and how many lines changed, with a side-by-side compare before you restore
 * **AI assistants can publish for you** (WordPress 6.9+): through an MCP plugin, Claude, ChatGPT, Cursor and other assistants can publish, edit and unpublish pages, add images, and restore earlier versions. They are never offered a way to delete anything
 * **Drafts and previews**: save a page as a draft, share a preview link that works without logging in, publish when ready
@@ -93,6 +93,10 @@ A form that posts to an outside service (Formspree, HubSpot, Mailchimp and the l
 = Is there a Pro version? =
 
 Yes. [HTML Page Publisher Pro](https://plugins.hosseinkarami.com/html-page-publisher) is a separate, paid add-on with A/B tests, visitor stats without cookies, password-protected pages with expiring share links, and scheduling. Nothing in this plugin is locked or limited, and it keeps working without Pro. Pro is sold and supported on its own site, so please ask questions about it there rather than in this plugin's support forum.
+
+= How are page views counted? Is it GDPR-friendly? =
+
+Views are counted on your own site, in a small database table that holds one number per page per day. No cookie is set, nothing is sent to another service, and nothing about the visitor (IP address, browser, location) is stored. Bots, link previews, prefetches, previews and logged-in administrators aren't counted, so the number is close to the number of times a person opened the page. Turn it off in Settings → Tracking & SEO. For where visitors come from and which version of a page works better, see HTML Page Publisher Pro.
 
 = Are pages in my XML sitemap? =
 
@@ -191,7 +195,7 @@ Only users with the `manage_options` capability (administrators by default) can 
 
 = Will uninstalling delete my pages? =
 
-No. Uninstalling removes the plugin's settings but leaves the uploaded pages in `wp-content/uploads/html-page-publisher/` (and their version-history snapshots in `wp-content/uploads/html-page-publisher-backups/`) intact, together with their metadata (draft status, custom paths, redirects) so a reinstall does not publish former drafts. Delete those folders and the `htmlpp_pages`, `htmlpp_redirects` and `htmlpp_path_redirects` options manually if you want everything gone.
+No. Uninstalling removes the plugin's settings and its page view counts but leaves the uploaded pages in `wp-content/uploads/html-page-publisher/` (and their version-history snapshots in `wp-content/uploads/html-page-publisher-backups/`) intact, together with their metadata (draft status, custom paths, redirects) so a reinstall does not publish former drafts. Delete those folders and the `htmlpp_pages`, `htmlpp_redirects` and `htmlpp_path_redirects` options manually if you want everything gone.
 
 = Does this work with caching plugins or a CDN? =
 
@@ -221,6 +225,12 @@ You can also `unset()` a built-in rule by its key (for example `claude-design-cf
 10. Settings: page addresses, how page files load, code on every page, and search engines.
 
 == Changelog ==
+
+= 1.9.0 =
+* New: Page views. The pages list shows how many times each page was opened in the last 30 days, and the editor shows a chart of the last 30 days. Views are counted on your site with no cookies, nothing sent anywhere and nothing stored about visitors; bots, link previews, prefetches and your own visits aren't counted. Turn it off in Settings → Tracking & SEO.
+* New: Paste a page's HTML code on New page instead of uploading a file.
+* Changed: The Donate links are gone; the Plugins screen links to HTML Page Publisher Pro instead, and the dashboard footer asks for a review. A few short tips mention a Pro feature where it fits what you just did, for example after duplicating a page; each shows at most once a month, and one click turns them off. Sites updating from an earlier version see one notice about what's new, which goes away after 30 days or when dismissed.
+* Developers: New filters `htmlpp_show_view_count` and `htmlpp_count_view`. `HTMLPP_Views::per_page( $days )` and `HTMLPP_Views::series( $slug, $days )` return the counts.
 
 = 1.8.0 =
 * New: A redesigned dashboard in the plugin's new look, built around your pages.
@@ -350,6 +360,9 @@ You can also `unset()` a built-in rule by its key (for example `claude-design-cf
 * Optional subdomain routing.
 
 == Upgrade Notice ==
+
+= 1.9.0 =
+See how many views each page gets, with no cookies or outside services, and paste a page's code instead of uploading a file.
 
 = 1.8.0 =
 A redesigned dashboard: publish from one screen with a preview and a missing-files check, edit in tabs with one Save, and see who changed each version, including AI assistants.

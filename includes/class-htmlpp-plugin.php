@@ -115,6 +115,7 @@ final class HTMLPP_Plugin {
 		$this->rest     = new HTMLPP_REST();
 		new HTMLPP_Sitemap();
 		HTMLPP_Delivery::init();
+		HTMLPP_Views::init();
 
 		// Lets AI assistants publish and edit pages (WordPress 6.9+).
 		if ( HTMLPP_Abilities::supported() ) {
@@ -167,6 +168,15 @@ final class HTMLPP_Plugin {
 		// 1.6.1: check, in the background, whether this host answers requests
 		// for page files (CSS, JS, images) itself. Re-run on every upgrade.
 		HTMLPP_Delivery::schedule_check();
+
+		// 1.9.0: the page views table.
+		HTMLPP_Views::maybe_install();
+
+		// 1.9.0: sites that update from an earlier version see one notice
+		// about what's new (views, and Pro) for a limited time.
+		if ( '' !== $stored && version_compare( $from, '1.9.0', '<' ) && false === get_option( HTMLPP_Admin::NEWS_OPTION ) ) {
+			add_option( HTMLPP_Admin::NEWS_OPTION, time(), '', false );
+		}
 
 		update_option( self::VERSION_OPTION, HTMLPP_VERSION );
 
@@ -248,6 +258,7 @@ final class HTMLPP_Plugin {
 		}
 
 		HTMLPP_Delivery::schedule_check();
+		HTMLPP_Views::maybe_install();
 
 		// Fresh install: nothing to migrate, so the upgrade routine is a no-op.
 		if ( false === get_option( self::VERSION_OPTION ) ) {
